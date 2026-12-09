@@ -278,3 +278,8 @@ The bundled UI subset of Noto Sans SC is licensed under the SIL Open Font Licens
 Copyright 2014–2021 Adobe. See [the font licence](assets/fonts/NotoSansSC-OFL.txt).
 The [Google Fonts source](https://github.com/google/fonts/tree/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc)
 was instantiated at weight 400 and subset to the Chinese interface characters.
+
+## Inno Setup Simplified Chinese messages
+
+The installer includes the [Inno Setup Simplified Chinese translation](https://github.com/jrsoftware/issrc/blob/7f6a8bf77ff99344519f3111cd808963f3bd10a5/Files/Languages/ChineseSimplified.isl),
+maintained by Zhenghan Yang. See [the Inno Setup licence](third_party/inno-setup/LICENSE.txt).

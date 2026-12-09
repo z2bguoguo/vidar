@@ -83,7 +83,7 @@ CloseApplicationsFilter=vidar.exe,vidar-cli.exe
 RestartApplications=no
 
 [Languages]
-Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "chinesesimplified"; MessagesFile: "{#AddBackslash(SourcePath)}..\third_party\inno-setup\ChineseSimplified.isl"
 
 [Tasks]
 Name: "driver"; Description: "安装虚拟麦克风（VB-Audio 提供的 VB-CABLE 捐赠软件）"; Check: not CableInstalled

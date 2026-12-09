@@ -1,3 +1,5 @@
 # Check out the VB-Audio package with its original CRLF bytes on every platform.
 drivers/vbcable/*.inf text eol=crlf
 drivers/vbcable/readme.txt text eol=crlf
+
+third_party/inno-setup/* text eol=crlf
