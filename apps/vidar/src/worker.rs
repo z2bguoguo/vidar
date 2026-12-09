@@ -538,7 +538,7 @@ impl Core {
             e.technical.clone(),
         );
         self.publish(|v| {
-            v.status = format!("{title}. {advice}");
+            v.status = format!("{title}。{advice}");
             v.tone = Tone::Bad;
             v.detail = (!tech.is_empty()).then_some(tech);
         });
@@ -547,13 +547,10 @@ impl Core {
     fn idle_status(&self) -> (String, Tone) {
         let cable = self.view.lock().map(|v| v.cable_installed).unwrap_or(false);
         if !cable {
-            (
-                "Virtual cable required - install the driver".into(),
-                Tone::Warn,
-            )
+            ("请先安装虚拟麦克风驱动".into(), Tone::Warn)
         } else {
             (
-                "Ready - Vidar AI Microphone becomes the default microphone when active".into(),
+                "已就绪。开启降噪后，Vidar AI Microphone 将成为默认麦克风".into(),
                 Tone::Idle,
             )
         }
@@ -857,10 +854,10 @@ impl Core {
             None => (None, None),
         };
         engine.set_model(model);
-        let lighter = active.map_or("only the filter and gate", mode_name);
+        let lighter = active.map_or("仅使用滤波和噪声门", mode_name);
         let note = (step > 0).then(|| {
             format!(
-                "Your processor is too busy for {}: using {lighter} until it has room again",
+                "处理器暂时无法运行 {}，正在使用 {lighter}",
                 mode_name(chosen)
             )
         });
@@ -879,7 +876,7 @@ impl Core {
             return;
         }
         let Some(audio) = Self::audio() else {
-            self.status("Windows audio is not available", Tone::Bad);
+            self.status("Windows 音频服务不可用", Tone::Bad);
             return;
         };
         let Some(cable_out) = cable_render(&audio, self.cfg.cable_render_id.as_deref()) else {
@@ -891,12 +888,12 @@ impl Core {
             return;
         };
         let Some(input) = self.resolve_input(&audio) else {
-            self.status("No microphone found - connect one and try again", Tone::Bad);
+            self.status("找不到麦克风。请连接麦克风后重试", Tone::Bad);
             return;
         };
 
         self.publish(|v| v.state = RunState::Starting);
-        self.status(format!("Starting with {}...", input.name), Tone::Busy);
+        self.status(format!("正在启用 {}…", input.name), Tone::Busy);
 
         self.laptop_mic = input.is_laptop_mic();
         self.engine_input = Some(input.id.clone());
@@ -966,7 +963,7 @@ impl Core {
                 self.save_now();
                 let fallback_note = if !errors.is_empty() && active.is_some() {
                     format!(
-                        " (using {}, {} unavailable)",
+                        "（已切换到 {}，{} 暂不可用）",
                         active.map(|m| m.label()).unwrap_or(""),
                         Model::parse(&self.cfg.denoise_engine).label()
                     )
@@ -974,8 +971,8 @@ impl Core {
                     String::new()
                 };
                 match routed {
-                    Ok(cable) => self.status(format!("Active - apps now hear clean audio from {}{fallback_note}", cable.name), Tone::Good),
-                    Err(e) => self.status(format!("Active, but switching the default mic failed ({e}). Pick the Vidar AI Microphone in your apps."), Tone::Warn),
+                    Ok(cable) => self.status(format!("降噪已开启，应用正在接收 {} 的声音{fallback_note}", cable.name), Tone::Good),
+                    Err(e) => self.status(format!("降噪已开启。切换默认麦克风失败（{e}），请在应用里手动选择 Vidar AI Microphone。"), Tone::Warn),
                 }
             }
             Err(e) => {
@@ -1011,7 +1008,7 @@ impl Core {
         }
         self.publish(|v| v.state = RunState::Stopping);
         if !quiet {
-            self.status("Stopping and restoring your microphone...", Tone::Busy);
+            self.status("正在关闭降噪并恢复原来的麦克风…", Tone::Busy);
         }
         if let Some(e) = self.engine.take() {
             e.stop();
@@ -1060,8 +1057,8 @@ impl Core {
             let attempts = self.recover.map_or(0, |(_, n)| n);
             self.recover = Some((Instant::now(), attempts + 1));
             let msg = match health {
-                Health::DeviceLost => "Microphone or cable disconnected - reconnecting...",
-                _ => "Audio stopped responding - restarting...",
+                Health::DeviceLost => "麦克风或虚拟设备已断开，正在重连…",
+                _ => "音频停止响应，正在重新启动…",
             };
             self.status(msg, Tone::Warn);
             self.publish(|v| v.state = RunState::Starting);
@@ -1072,7 +1069,10 @@ impl Core {
                 if attempts > 5 {
                     self.recover = None;
                     self.publish(|v| v.state = RunState::Stopped);
-                    self.status("Could not reconnect the audio devices. Check the microphone and press Start.", Tone::Bad);
+                    self.status(
+                        "无法重新连接音频设备。请检查麦克风，然后重新开启降噪。",
+                        Tone::Bad,
+                    );
                 } else {
                     self.refresh_devices();
                     self.start();
@@ -1109,7 +1109,7 @@ impl Core {
         };
         let Some(input) = self.resolve_input(&audio) else {
             self.test_busy.store(false, Relaxed);
-            self.status("No microphone found", Tone::Bad);
+            self.status("找不到麦克风", Tone::Bad);
             return;
         };
         // One settings set per option, starting from the current ones (boost, filter, ...).
@@ -1179,15 +1179,14 @@ impl Core {
                     notify(&|v| {
                         v.test.phase = TestPhase::Empty;
                         if short {
-                            v.test.error =
-                                Some("That was too short. Record at least 2 seconds.".into());
+                            v.test.error = Some("录音时间太短，请至少录制 2 秒。".into());
                         }
                     });
                     busy.store(false, Relaxed);
                     return;
                 }
                 Err(e) => {
-                    let msg = format!("{}. {}", e.title, e.advice);
+                    let msg = format!("{}。{}", e.title, e.advice);
                     notify(&|v| {
                         v.test.phase = TestPhase::Empty;
                         v.test.error = Some(msg.clone());
@@ -1423,7 +1422,7 @@ impl Core {
                     v.test.phase = TestPhase::Ready;
                 }
                 if let Err(e) = &r {
-                    v.test.error = Some(format!("{}. {}", e.title, e.advice));
+                    v.test.error = Some(format!("{}。{}", e.title, e.advice));
                 }
             });
             busy.store(false, Relaxed);
@@ -1548,8 +1547,7 @@ impl Core {
             .and_then(|p| p.parent().map(|d| d.join("vidar-cli.exe")));
         let Some(cli) = cli.filter(|p| p.is_file()) else {
             self.publish(|v| {
-                v.install =
-                    InstallState::Done(Err("vidar-cli.exe is missing next to vidar.exe".into()))
+                v.install = InstallState::Done(Err("Vidar 程序目录缺少 vidar-cli.exe".into()))
             });
             return;
         };
@@ -1576,7 +1574,7 @@ impl Core {
                 Duration::from_secs(180),
             ) {
                 Ok(0) => Ok(()),
-                Ok(code) => Err(format!("the installer reported an error (code {code})")),
+                Ok(code) => Err(format!("安装程序报告错误（代码 {code}）")),
                 Err(e) => Err(e.to_string()),
             };
             if let Ok(mut v) = view.lock() {
@@ -1602,10 +1600,7 @@ impl Core {
             }
             Cmd::SelectInput(id) => {
                 if self.engine.is_some() {
-                    self.status(
-                        "Stop noise cancellation first to switch the microphone",
-                        Tone::Warn,
-                    );
+                    self.status("请先关闭降噪，再切换麦克风", Tone::Warn);
                     return true;
                 }
                 let name = id
@@ -1690,9 +1685,9 @@ impl Core {
                         let why = errors.first().map(|e| e.to_string()).unwrap_or_default();
                         self.status(
                             format!(
-                                "{} unavailable ({why}); using {}",
+                                "{} 不可用（{why}），正在使用 {}",
                                 requested.label(),
-                                active.map(|m| m.label()).unwrap_or("no model")
+                                active.map(|m| m.label()).unwrap_or("无模型模式")
                             ),
                             Tone::Warn,
                         );
@@ -1711,7 +1706,7 @@ impl Core {
                         self.cfg.start_with_windows = on;
                         self.save_now();
                     }
-                    Err(e) => self.status(format!("Could not change autostart: {e}"), Tone::Warn),
+                    Err(e) => self.status(format!("无法更改开机启动设置：{e}"), Tone::Warn),
                 }
                 self.publish(|v| v.start_with_windows = crate::autostart::is_enabled());
             }
@@ -1734,7 +1729,7 @@ impl Core {
                 if let Some(o) = TEST_OPTIONS.get(i).copied() {
                     self.handle(Cmd::SetVad(BALANCED));
                     self.handle(Cmd::SetEngine(o.engine.into()));
-                    self.status(format!("Now using {}", o.mode), Tone::Good);
+                    self.status(format!("已切换到 {}", o.mode), Tone::Good);
                 }
             }
             Cmd::StopTest => self.test_cancel.store(true, Relaxed),
@@ -1837,7 +1832,7 @@ pub fn spawn(
     let (tx, rx) = std::sync::mpsc::channel();
     let view = Arc::new(Mutex::new(View {
         state: RunState::Stopped,
-        status: "Loading...".into(),
+        status: "正在加载…".into(),
         tone: Tone::Idle,
         detail: None,
         cable_installed: false,

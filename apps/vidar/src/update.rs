@@ -78,14 +78,12 @@ pub fn setup_names(version: &str, arm64: bool) -> Vec<String> {
 /// Read GitHub's `releases/latest` reply. `arm64`: the PC is ARM64.
 pub fn parse_release(json: &str, arm64: bool) -> Result<Release, String> {
     let v: serde_json::Value =
-        serde_json::from_str(json).map_err(|e| format!("unexpected reply from GitHub: {e}"))?;
+        serde_json::from_str(json).map_err(|e| format!("无法解析 GitHub 的响应：{e}"))?;
     if v["draft"].as_bool() == Some(true) || v["prerelease"].as_bool() == Some(true) {
-        return Err("no stable release yet".into());
+        return Err("暂时没有稳定版本".into());
     }
-    let tag = v["tag_name"]
-        .as_str()
-        .ok_or("the release has no version tag")?;
-    let [a, b, c] = parse_version(tag).ok_or_else(|| format!("unrecognised version {tag}"))?;
+    let tag = v["tag_name"].as_str().ok_or("发布缺少版本标签")?;
+    let [a, b, c] = parse_version(tag).ok_or_else(|| format!("无法识别版本 {tag}"))?;
     let version = format!("{a}.{b}.{c}");
     let page_url = v["html_url"]
         .as_str()
@@ -140,7 +138,7 @@ fn agent(timeout: Option<Duration>) -> ureq::Agent {
 }
 
 fn net_err(e: impl std::fmt::Display) -> String {
-    format!("could not reach GitHub ({e})")
+    format!("无法连接 GitHub（{e}）")
 }
 
 /// Ask GitHub for the latest stable release.
@@ -173,11 +171,11 @@ pub fn download_setup(rel: &Release, progress: &mut dyn FnMut(f64)) -> Result<Pa
     let setup = rel
         .setup
         .as_ref()
-        .ok_or("this release has no installer; download it from the release page")?;
+        .ok_or("此版本没有对应的安装程序，请前往发布页下载")?;
     let sum = rel
         .setup_sha256
         .as_ref()
-        .ok_or("this release has no installer checksum")?;
+        .ok_or("此版本缺少安装程序的校验值")?;
     let expected = agent(Some(Duration::from_secs(30)))
         .get(&sum.url)
         .call()
@@ -185,9 +183,7 @@ pub fn download_setup(rel: &Release, progress: &mut dyn FnMut(f64)) -> Result<Pa
         .into_body()
         .read_to_string()
         .map_err(net_err)
-        .and_then(|t| {
-            parse_sha256_file(&t).ok_or_else(|| "the checksum file is not valid".into())
-        })?;
+        .and_then(|t| parse_sha256_file(&t).ok_or_else(|| "校验文件无效".into()))?;
 
     let mut reader = agent(None)
         .get(&setup.url)
@@ -214,14 +210,12 @@ pub fn download_setup(rel: &Release, progress: &mut dyn FnMut(f64)) -> Result<Pa
         .map(|b| format!("{b:02x}"))
         .collect();
     if actual != expected {
-        return Err(
-            "the downloaded installer does not match its checksum; nothing was installed".into(),
-        );
+        return Err("下载的安装程序与校验值不符，更新已取消".into());
     }
     let dir = std::env::temp_dir().join("Vidar-update");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let path = dir.join(&setup.name);
-    std::fs::write(&path, &data).map_err(|e| format!("could not save the installer: {e}"))?;
+    std::fs::write(&path, &data).map_err(|e| format!("无法保存安装程序：{e}"))?;
     Ok(path)
 }
 
