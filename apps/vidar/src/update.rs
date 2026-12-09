@@ -10,8 +10,8 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-pub const REPO: &str = "skraga/vidar";
-pub const RELEASES_PAGE: &str = "https://github.com/skraga/vidar/releases/latest";
+pub const REPO: &str = "z2bguoguo/vidar";
+pub const RELEASES_PAGE: &str = "https://github.com/z2bguoguo/vidar/releases/latest";
 /// Arguments for an update run of setup: progress only, no questions, start Vidar again.
 pub const SETUP_ARGS: &str = "/SILENT /SUPPRESSMSGBOXES /NORESTART /RELAUNCH";
 
@@ -56,11 +56,11 @@ pub fn is_newer(candidate: &str, current: &str) -> bool {
     }
 }
 
-/// Only GitHub URLs are opened or downloaded, whatever the reply says.
+/// Only this fork's release pages and assets are opened or downloaded.
 fn github_url(url: &str) -> bool {
-    ["https://github.com/", "https://api.github.com/"]
-        .iter()
-        .any(|p| url.starts_with(p))
+    url.strip_prefix("https://github.com/")
+        .and_then(|path| path.strip_prefix(REPO))
+        .is_some_and(|path| path.starts_with("/releases/"))
 }
 
 /// Setup file names to look for, best first: `vidar-<version>-<amd64|arm64>-setup.exe`. An
@@ -253,14 +253,14 @@ mod tests {
     fn release_reply_yields_the_setup_and_its_checksum() {
         let json = r#"{
             "tag_name": "v0.3.1", "draft": false, "prerelease": false,
-            "html_url": "https://github.com/skraga/vidar/releases/tag/v0.3.1",
+            "html_url": "https://github.com/z2bguoguo/vidar/releases/tag/v0.3.1",
             "assets": [
                 {"name": "vidar-0.3.1-amd64-portable.zip", "size": 10,
-                 "browser_download_url": "https://github.com/skraga/vidar/releases/download/v0.3.1/vidar-0.3.1-amd64-portable.zip"},
+                 "browser_download_url": "https://github.com/z2bguoguo/vidar/releases/download/v0.3.1/vidar-0.3.1-amd64-portable.zip"},
                 {"name": "vidar-0.3.1-amd64-setup.exe", "size": 1234,
-                 "browser_download_url": "https://github.com/skraga/vidar/releases/download/v0.3.1/vidar-0.3.1-amd64-setup.exe"},
+                 "browser_download_url": "https://github.com/z2bguoguo/vidar/releases/download/v0.3.1/vidar-0.3.1-amd64-setup.exe"},
                 {"name": "vidar-0.3.1-amd64-setup.exe.sha256", "size": 90,
-                 "browser_download_url": "https://github.com/skraga/vidar/releases/download/v0.3.1/vidar-0.3.1-amd64-setup.exe.sha256"}
+                 "browser_download_url": "https://github.com/z2bguoguo/vidar/releases/download/v0.3.1/vidar-0.3.1-amd64-setup.exe.sha256"}
             ]}"#;
         let r = parse_release(json, false).unwrap();
         assert_eq!(r.version, "0.3.1");
@@ -277,7 +277,7 @@ mod tests {
             .iter()
             .map(|n| {
                 format!(
-                    r#"{{"name": "{n}", "size": 1, "browser_download_url": "https://github.com/skraga/vidar/releases/download/v{version}/{n}"}}"#
+                    r#"{{"name": "{n}", "size": 1, "browser_download_url": "https://github.com/z2bguoguo/vidar/releases/download/v{version}/{n}"}}"#
                 )
             })
             .collect();

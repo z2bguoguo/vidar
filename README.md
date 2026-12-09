@@ -4,6 +4,11 @@
 
 <h1 align="center">Vidar</h1>
 
+<p align="center">
+  <a href="https://github.com/z2bguoguo/vidar/actions/workflows/zh-cn.yml"><b>简体中文版下载</b></a>
+  · 在成功的构建页面下载对应架构的产物（Intel / AMD 选 amd64，Windows on ARM 选 arm64）
+</p>
+
 <p align="center"><b>Sound clear on every call, wherever you are.</b><br/>
 AI noise cancellation for Windows. Free, open source, and it never leaves your PC.</p>
 

@@ -305,6 +305,29 @@ pub fn install(ctx: &egui::Context, theme: &str) {
             "../../../assets/fonts/Inter-SemiBold.ttf"
         ))),
     );
+    fonts.font_data.insert(
+        "noto-sc".into(),
+        Arc::new(FontData::from_static(include_bytes!(
+            "../../../assets/fonts/NotoSansSC-UI.ttf"
+        ))),
+    );
+    // System CJK fonts cover device names outside the bundled UI subset when available.
+    let mut cjk = vec!["noto-sc".into()];
+    if let Some(windows) = std::env::var_os("SystemRoot") {
+        let path = std::path::PathBuf::from(windows)
+            .join("Fonts")
+            .join("msyh.ttc");
+        if let Ok(data) = std::fs::read(path) {
+            fonts
+                .font_data
+                .insert("windows-cjk".into(), Arc::new(FontData::from_owned(data)));
+            cjk.push("windows-cjk".into());
+        }
+    }
+    for family in [FontFamily::Proportional, FontFamily::Monospace] {
+        let fonts_for_family = fonts.families.entry(family).or_default();
+        fonts_for_family.extend(cjk.iter().cloned());
+    }
     fonts
         .families
         .entry(FontFamily::Proportional)
@@ -312,7 +335,10 @@ pub fn install(ctx: &egui::Context, theme: &str) {
         .insert(0, "inter".into());
     fonts.families.insert(
         FontFamily::Name("semi".into()),
-        vec!["inter-semi".into(), "inter".into()],
+        vec!["inter-semi".into(), "inter".into()]
+            .into_iter()
+            .chain(cjk)
+            .collect(),
     );
     ctx.set_fonts(fonts);
     ctx.set_visuals_of(egui::Theme::Dark, visuals(&DARK, true));

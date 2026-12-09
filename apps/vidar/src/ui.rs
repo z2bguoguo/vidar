@@ -125,7 +125,7 @@ fn section_help(ui: &mut egui::Ui, p: &Pal, title: &str, help: Tip) {
             c,
         );
         resp.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::Role::Button, true, format!("About {title}"))
+            egui::WidgetInfo::labeled(egui::Role::Button, true, format!("关于{title}"))
         });
         focus_ring(ui, p, &resp, radius::LG);
         resp.tip(help);
@@ -510,179 +510,144 @@ fn tone_icon(ui: &mut egui::Ui, p: &Pal, tone: Tone) {
 //   "buffer", "high-pass" or "threshold".
 // - The one-line hint under a control has no full stop.
 // - Names: "noise cancellation" is the on/off feature, "mode" is Voice / Voice HD /
-//   Voice HD+, "Podcast voice" is the
+//   Voice HD+, "播客音色" is the
 //   style switch in Voice tone, "Vidar AI Microphone" is what apps pick.
 // - Numbers match the Sound tab: Voice about 30 ms, Voice HD and Voice HD+ about 60 ms.
 
-const TIP_MIC: Tip = ("Microphone", "The microphone Vidar listens to. \"Windows default microphone\" follows whatever is selected in Windows Sound settings. Bluetooth headsets sound narrower while their microphone is in use.");
-const TIP_AUTO_LEVEL: Tip = ("Auto level", "Slowly makes quiet speech louder, by up to 9 dB. It never makes loud speech louder and holds still while you are silent, so background noise is not raised. Turn it on if people say you are too quiet.");
-const TIP_MIC_LEVEL: Tip = ("Microphone level", "Your microphone's own volume in Windows, the same as Input volume in Sound settings. It acts before Vidar: raise it if you sound quiet, lower it if your voice distorts. Usually better than Boost, which only makes the cleaned voice louder. Other apps, such as Discord or Teams, may change it too; Vidar shows the current value.");
-const TIP_LEVEL: Tip = ("How loud apps hear you", "Your voice after Vidar, as apps receive it. Talk normally for a few seconds. Aim for the green zone: in the grey zone people may struggle to hear you, in the red zone you may sound harsh or distorted. The white mark is where your speech usually sits.");
-const TIP_RESET: Tip = (
-    "Reset to recommended",
-    "Boost off, Auto level off, Rumble filter on.",
-);
+const TIP_MIC: Tip = ("麦克风", "选择 Vidar 使用的麦克风。「Windows 默认麦克风」会跟随系统声音设置。蓝牙耳麦启用麦克风时，声音带宽通常会缩小。");
+const TIP_AUTO_LEVEL: Tip = ("自动音量", "逐步提高偏低的人声音量，最多 9 dB。说话音量较高或停顿时保持增益，避免抬高底噪。别人听不清时可开启。");
+const TIP_MIC_LEVEL: Tip = ("麦克风音量", "与 Windows 声音设置中的输入音量相同，作用于降噪前的信号。声音太轻可调高，失真时可调低。Discord 或 Teams 等应用可能会改变此设置，此处显示当前值。");
+const TIP_LEVEL: Tip = ("应用接收到的音量", "显示应用接收到的降噪后人声。请正常说话几秒，并让音量落在绿色区间。灰色偏小，红色可能失真，白色标记代表典型人声音量。");
+const TIP_RESET: Tip = ("恢复推荐设置", "关闭增益和自动音量，开启低频杂音滤波。");
 const TIP_AUTOSTART: Tip = (
-    "Start with Windows",
-    "Starts Vidar in the tray when you sign in. Noise cancellation stays off until you turn it on.",
+    "开机启动",
+    "登录 Windows 时在系统托盘启动，降噪需手动开启。",
 );
-const CPU_HELP: Tip = ("When the processor is busy", "If your processor cannot keep up with the chosen mode, your voice would crackle or drop out. Vidar can switch to a lighter mode for a while instead, one step at a time: Voice HD+ to Voice HD, then to Voice, and if that is still too much, to the filter and gate alone, without the noise model. It says so on the Home tab, and tries the better mode again after a few minutes.");
+const CPU_HELP: Tip = ("处理器繁忙时", "处理器跟不上时可能出现爆音或断续。Vidar 可依次从 Voice HD+ 降到 Voice HD、Voice，必要时只保留滤波和噪声门。主页会显示当前状态，几分钟后会尝试恢复较高模式。");
 const CPU_TIPS: [Tip; 3] = [
+    ("保持当前模式", "保持当前模式。处理器跟不上时可能出现爆音。"),
     (
-        "Keep my mode",
-        "Never switch. If the processor cannot keep up, your voice may crackle.",
+        "最低降到 Voice",
+        "Voice HD+ 和 Voice HD 可临时降低模式，降噪会保持开启。",
     ),
     (
-        "Down to Voice",
-        "Voice HD+ and Voice HD may switch to a lighter mode, but noise removal always stays on.",
-    ),
-    (
-        "As far as needed",
-        "One mode lighter at a time, then the filter and gate alone if even Voice is too much. Recommended.",
+        "按需降低",
+        "逐级降低模式。若 Voice 仍跟不上，则只保留滤波和噪声门。推荐使用。",
     ),
 ];
-const TIP_PAUSE: Tip = ("Pause when no app is listening", "While no app records from Vidar AI Microphone, Vidar stops cleaning (the noise model is the part that uses the processor) and starts again the moment an app opens the microphone. Turn it off if an app misses the start of what you say.");
-const TIP_RAW: Tip = ("Raw microphone signal", "Gives Vidar your microphone before Windows and the microphone's driver apply their own effects, such as built-in noise suppression or automatic volume. Usually sounds more natural with Vidar; turn it off if your microphone sounds worse. Audio restarts briefly if Vidar is on.");
-const TIP_INSTALL: Tip = ("Virtual microphone", "Vidar AI Microphone runs on the VB-CABLE driver by VB-Audio (donationware). Installing it asks Windows for permission once; your speakers and microphone stay as they are.");
-const TIP_REINSTALL: Tip = ("Reinstall", "Installs the VB-Audio driver again. Use it if Vidar AI Microphone stopped working, for example after a Windows update.");
-const TIP_UNINSTALL: Tip = ("Uninstall", "Turns Vidar off, gives your own microphone back to Windows and removes the VB-Audio driver. Apps that were set to Vidar AI Microphone switch to another microphone. Windows may ask to restart.");
-const TIP_LOGS: Tip = (
-    "Open logs",
-    "Opens the folder with Vidar's log files. Attach the newest one when reporting a problem.",
+const TIP_PAUSE: Tip = ("无应用录音时暂停", "没有应用通过 Vidar AI Microphone 录音时暂停降噪，应用打开麦克风后即恢复。如果开头几个字被切掉，可关闭此项。");
+const TIP_RAW: Tip = ("使用原始麦克风信号", "使用 Windows 和驱动处理前的信号，跳过内置降噪、自动音量等效果。开启降噪时更改此项，音频会短暂重启。");
+const TIP_INSTALL: Tip = ("虚拟麦克风", "Vidar AI Microphone 使用 VB-Audio 的 VB-CABLE 捐赠软件驱动。安装时 Windows 会请求授权，现有扬声器和麦克风设置会保留。");
+const TIP_REINSTALL: Tip = (
+    "重新安装",
+    "重新安装 VB-Audio 驱动。适用于 Windows 更新后虚拟麦克风失效等情况。",
 );
-const TIP_RECORD: Tip = ("Start recording", "Records your microphone until you press Stop, up to 20 seconds. Talk normally with your usual background noise. The recording stays in memory and is never saved to disk.");
-const TIP_WAVE: Tip = ("Waveform", "Blue: your original recording. On top, the version you are hearing, coloured by how loud apps hear each moment: green is a good level, grey too quiet to hear well (as pauses should be), red too loud. The less of it between your words, the more noise was removed. Click to jump there, drag to loop a part, double-click to clear the loop. With the keyboard, Tab to the waveform, then Left and Right move the playhead.");
+const TIP_UNINSTALL: Tip = ("卸载", "关闭 Vidar、恢复原来的麦克风并移除 VB-Audio 驱动。应用会切换到其他麦克风，Windows 可能要求重启。");
+const TIP_LOGS: Tip = (
+    "打开日志",
+    "打开 Vidar 日志目录。反馈问题时可附上最新日志。",
+);
+const TIP_RECORD: Tip = (
+    "开始录音",
+    "录制麦克风声音，按停止键结束，最长 20 秒。请在平常的环境中正常讲话。录音仅保存在内存中。",
+);
+const TIP_WAVE: Tip = ("波形", "蓝色为原声，上层显示正在试听的版本。绿色音量合适，灰色偏小，红色过大。点击可跳转，拖动可循环，双击清除循环。按 Tab 聚焦波形后可用左右方向键移动播放位置。");
 
-const BOOST_HELP: Tip = ("Boost", "Makes your voice louder for quiet microphones, after the noise is removed. Lower it if people say you are too loud or distorted.");
+const BOOST_HELP: Tip = ("增益", "提高降噪后人声的音量。若声音过大或失真，请调低。");
 const BOOST_TIPS: [Tip; 4] = [
-    (
-        "Off",
-        "No extra loudness. Right for most USB and headset microphones.",
-    ),
-    (
-        "+5 dB",
-        "A little louder. For microphones that are slightly quiet.",
-    ),
-    (
-        "+10 dB",
-        "Clearly louder. For laptop microphones and Bluetooth headsets.",
-    ),
+    ("关闭", "保持原来的音量，适合大多数 USB 麦克风和耳麦。"),
+    ("+5 dB", "略微提高音量，适合声音偏小的麦克风。"),
+    ("+10 dB", "明显提高音量，适合笔记本麦克风和蓝牙耳麦。"),
     (
         "+15 dB",
-        "Much louder. For very quiet microphones; loud speech may distort.",
+        "大幅提高音量，适合音量很低的麦克风。大声说话可能失真。",
     ),
 ];
-const TONE_HELP: Tip = ("Voice tone", "Shapes how your voice sounds to others, after the noise is removed. The equalizer corrects what your microphone does to your voice (Automatic learns it, or choose your kind of microphone); Podcast voice makes it close and even, like a podcast host. Fine-tune adds your own curve on top: drag its points, double-click one to reset it. With the keyboard, Tab to a point, then Up and Down change it and Delete resets it.");
-const TIP_MIC_CARD: Tip = ("Microphone", "Most people never need to change these. Talk and watch the meter: change something only if it says so. Mode, Boost and Auto level are remembered for each microphone.");
+const TONE_HELP: Tip = ("音色", "调整降噪后的人声音色。均衡器可自动学习，也可选择匹配的麦克风类型。播客音色让人声更贴近且均匀。拖动曲线控制点可微调，双击可重置。用 Tab 选点、上下键调整、Delete 重置。");
+const TIP_MIC_CARD: Tip = (
+    "麦克风",
+    "正常说话并观察音量表，按提示调整。每个麦克风会分别记住降噪模式、增益和自动音量设置。",
+);
 /// Equalizer: Automatic and Off, then the corrections to choose from (keys of
 /// [`vidar_dsp::EQ_PRESETS`], in [`vidar_config::MIC_FIXES`]): key, name, what it does.
 const FIX_AUTO: (&str, &str, &str) = (
     "auto",
-    "Automatic",
-    "Learns what your microphone does to your voice and corrects it, like a studio microphone",
+    "自动",
+    "自动学习并修正麦克风对音色的影响，使声音接近录音室麦克风",
 );
-const FIX_OFF: (&str, &str, &str) = ("off", "Off", "Your microphone as it is, nothing corrected");
+const FIX_OFF: (&str, &str, &str) = ("off", "关闭", "保留麦克风的原始音色");
 const FIX_CHOICES: [(&str, &str, &str); 9] = [
-    (
-        "laptop",
-        "Laptop mic",
-        "Less boxy room sound, more presence, a little less hiss",
-    ),
-    (
-        "headset",
-        "Headset",
-        "Adds the lows a tinny headset misses, softens its harsh upper mids",
-    ),
-    (
-        "close",
-        "Close mic",
-        "Takes away the boom of talking very close to the microphone",
-    ),
+    ("laptop", "笔记本麦克风", "减少箱体感和嘶声，提高人声清晰度"),
+    ("headset", "耳麦", "补充偏薄耳麦的低频，柔化刺耳的中高频"),
+    ("close", "近讲麦克风", "减少贴近麦克风说话时的低频轰鸣"),
     (
         "bright",
-        "Dull mic",
-        "Opens up a dull or muffled sound: cheap webcams, a mic under clothing",
+        "声音发闷",
+        "改善廉价摄像头或被衣物遮挡的麦克风产生的闷声",
     ),
-    (
-        "soft",
-        "Harsh mic",
-        "Softer S sounds and edge, the voice itself unchanged",
-    ),
-    ("warm", "Thin mic", "More body, less edge and hiss"),
-    ("clear", "Boomy mic", "Less boom and mud, more presence"),
-    (
-        "nasal",
-        "Nasal sound",
-        "A focused cut around 1 kHz for a honky or nasal sound",
-    ),
+    ("soft", "声音刺耳", "柔化齿音和刺耳感，保留原有音色"),
+    ("warm", "声音单薄", "增加厚度，减少刺耳感和嘶声"),
+    ("clear", "低频轰鸣", "减轻低频轰鸣和浑浊感，提高临场感"),
+    ("nasal", "鼻音", "降低 1 kHz 附近的频段，缓解鼻音和嗡鸣感"),
     (
         "gaming",
-        "Game chat",
-        "Cuts through game sound and voice chat: lean lows, strong presence",
+        "游戏语音",
+        "收紧低频并增强临场感，让讲话在游戏声中更清楚",
     ),
 ];
 const FIX_TIPS: [Tip; 3] = [
-    ("Automatic", "Listens to your voice for a few seconds at a time and gently corrects what your microphone does to it: a boomy, boxy, dull or harsh microphone is moved towards the sound of a good studio microphone. Settles within about half a minute of talking, and starts over when chosen again. Adds no delay."),
-    ("Choose", "Pick the kind of microphone or problem yourself, if you know it."),
-    ("Off", "No equalizer: your microphone as it is."),
+    (
+        "自动",
+        "分段分析人声，逐步修正麦克风造成的轰鸣、箱体感、闷声和刺耳声。",
+    ),
+    ("手动选择", "手动选择麦克风类型或需要修正的问题。"),
+    ("关闭", "关闭均衡器，保留原始音色。"),
 ];
-const TIP_PODCAST: Tip = ("Podcast voice", "Close and even, like a podcast host: a radio-style curve, plus a compressor that brings loud and soft words to the same close level, a de-esser for sharp S sounds and a touch of warmth, at a steady loudness. A style rather than a cleanup: it scores slightly lower than without it on quality measures. Adds no delay.");
+const TIP_PODCAST: Tip = (
+    "播客音色",
+    "让人声贴近而均匀。使用广播风格的均衡曲线、压缩和去齿音，并略微增加温暖感。不会增加延迟。",
+);
 /// Each band: its label under the graph, its name, and what it does (for the tooltips).
 const TONE_BANDS: [(&str, &str, &str); vidar_dsp::EQ_BANDS] = [
     (
-        "Low",
-        "Body",
-        "100 Hz and below. Up: fuller, deeper. Down: less boom and rumble.",
+        "低频",
+        "厚度",
+        "100 Hz 以下。调高更浑厚，调低可减轻低频轰鸣。",
     ),
-    (
-        "200",
-        "Warmth",
-        "Around 200 Hz. Up: warmer, thicker. Down: thinner, less muddy.",
-    ),
+    ("200", "温暖度", "约 200 Hz。调高更温暖厚实，调低更清爽。"),
     (
         "500",
-        "Boxiness",
-        "Around 500 Hz. Down: less boxy, less 'small room'. Up: fuller midrange.",
+        "箱体感",
+        "约 500 Hz。调低可减弱箱体感，调高中频更饱满。",
     ),
-    (
-        "1k",
-        "Nasal",
-        "Around 1 kHz. Down: less honky or nasal. Up: more cutting.",
-    ),
-    (
-        "2.5k",
-        "Presence",
-        "Around 2.5 kHz. Up: clearer, more forward. Down: softer, less harsh.",
-    ),
+    ("1k", "鼻音", "约 1 kHz。调低可减轻鼻音，调高人声更突出。"),
+    ("2.5k", "临场感", "约 2.5 kHz。调高更清晰，调低更柔和。"),
     (
         "5k",
-        "Sibilance",
-        "Around 5 kHz. Down: softer S and T sounds. Up: crisper consonants.",
+        "齿音",
+        "约 5 kHz。调低可柔化齿音，调高可增强辅音清晰度。",
     ),
     (
-        "High",
-        "Air",
-        "8 kHz and above. Up: brighter, more open. Down: less hiss.",
+        "高频",
+        "空气感",
+        "8 kHz 以上。调高更明亮通透，调低可减轻嘶声。",
     ),
 ];
 
 const THEME_TIPS: [Tip; 3] = [
-    (
-        "Auto",
-        "Follows Windows (Settings > Personalization > Colors).",
-    ),
-    ("Light", "Always light."),
-    ("Dark", "Always dark."),
+    ("跟随系统", "跟随 Windows 的「设置 → 个性化 → 颜色」。"),
+    ("浅色", "始终使用浅色主题。"),
+    ("深色", "始终使用深色主题。"),
 ];
 const COMPARE_HELP: Tip = (
-    "Compare",
-    "Every tile is your recording with a different mode. Each shows how much quieter your pauses got, whether your voice was kept, its delay and how much of the processor it uses; ★ marks the best one for you. Click a tile to hear it and use it.",
+    "对比",
+    "每张卡片对应一种处理模式，显示停顿时的降噪量、人声保留情况、延迟和处理器占用。星号标出推荐模式。",
 );
 const METRIC_TIPS: [Tip; 4] = [
-    ("Noise removed", "How much quieter your pauses became. Every 10 dB sounds about half as loud; 20 dB or more is very clean."),
-    ("Voice", "How much your speech level changed. \"Voice intact\" means it stayed within 3 dB; a lower number means Vidar is also taking away some of your voice."),
-    ("Delay", "Time from your mouth to the app. Under about 50 ms goes unnoticed in calls and games; Voice HD's 60 ms is fine for calls but may feel late if you hear yourself back."),
-    ("Processor use", "The share of this PC's whole processor this mode uses while running, as Task Manager shows it, measured on this PC from your recording with each mode running alone. The AI model runs on a single core; the share of that core shows how much room is left."),
+    ("降噪量", "衡量停顿时变安静的程度。每降低 10 dB，听感音量约减半，达到 20 dB 时背景通常已很安静。"),
+    ("人声", "衡量说话音量的变化。变化在 3 dB 内时会显示「人声完整」，数值更低表示部分人声也被压低。"),
+    ("延迟", "从说话到应用收到声音的时间。低于约 50 ms 通常较难察觉。Voice HD 约 60 ms，适合通话，但实时监听可能感觉到延迟。"),
+    ("处理器占用", "各模式独立处理你的录音时占用整台电脑处理器的比例，对应任务管理器里的占用率。"),
 ];
 
 fn option_name(o: &crate::worker::Option_) -> String {
@@ -844,10 +809,10 @@ fn power_button(
     );
     let label_color = if t > 0.5 && !busy { p.accent } else { p.muted };
     let label = match state {
-        RunState::Running => "ON",
-        RunState::Stopped => "OFF",
-        RunState::Starting => "STARTING",
-        RunState::Stopping => "STOPPING",
+        RunState::Running => "已开启",
+        RunState::Stopped => "已关闭",
+        RunState::Starting => "正在开启",
+        RunState::Stopping => "正在关闭",
     };
     painter.text(
         c + vec2(0.0, FACE + 24.0),
@@ -860,13 +825,17 @@ fn power_button(
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
     let clicked = resp.clicked();
-    resp.widget_info(|| {
-        egui::WidgetInfo::selected(egui::Role::Switch, !busy, lit, "Noise cancellation")
-    });
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Switch, !busy, lit, "降噪"));
     resp.tip(match state {
-        RunState::Running => ("Turn noise cancellation off", "Stops Vidar and makes your own microphone the Windows default again. While Vidar is on, the logo and the ring show your cleaned voice live: low tones in the middle of the logo and at the top of the ring, high ones at the edges and the bottom."),
-        RunState::Stopped => ("Turn noise cancellation on", "Vidar listens to your microphone, removes the noise and sends your clean voice to Vidar AI Microphone, which apps then use."),
-        _ => ("Please wait", "Vidar is switching your microphone."),
+        RunState::Running => (
+            "关闭降噪",
+            "停止 Vidar 并恢复 Windows 原来的默认麦克风。开启时，徽标和圆环显示降噪后的人声。",
+        ),
+        RunState::Stopped => (
+            "开启降噪",
+            "Vidar 读取麦克风信号，在本机降噪后，通过 Vidar AI Microphone 提供给应用。",
+        ),
+        _ => ("请稍候", "Vidar 正在切换麦克风。"),
     });
     clicked && state != RunState::Stopping
 }
@@ -1739,7 +1708,7 @@ pub struct VidarWindow {
     /// until asked for.
     curve_open: bool,
     mic_more: bool,
-    /// The equalizer correction "Choose" picks when switched to (the last one chosen).
+    /// The equalizer correction "手动选择" picks when switched to (the last one chosen).
     last_fix: usize,
     /// Microphone level slider (Windows volume, 0..1) while it is dragged, and how many more
     /// seconds the "overloading" warning stays up.
@@ -1808,17 +1777,17 @@ enum LabelKind {
 }
 
 /// Labels for the player: the model heard, the equalizer and any extra effect, e.g.
-/// "Voice HD", "Laptop mic", "Podcast voice". The original plays without a tone.
+/// "Voice HD", "笔记本麦克风", "播客音色". The original plays without a tone.
 fn selection_labels(track: Track, v: &View) -> Vec<(String, LabelKind)> {
     let Track::Variant(i) = track else {
-        return vec![("Original".into(), LabelKind::Extra)];
+        return vec![("原声".into(), LabelKind::Extra)];
     };
     let Some(var) = v.test.variants.get(i) else {
         return Vec::new();
     };
     let mut out = vec![(var.option.mode.to_string(), LabelKind::Model)];
     match v.mic_fix.as_str() {
-        "auto" => out.push(("Auto tone".into(), LabelKind::Tone)),
+        "auto" => out.push(("自动音色".into(), LabelKind::Tone)),
         "off" => {}
         key => {
             if let Some((_, name, _)) = FIX_CHOICES.iter().find(|(k, _, _)| *k == key) {
@@ -1827,10 +1796,10 @@ fn selection_labels(track: Track, v: &View) -> Vec<(String, LabelKind)> {
         }
     }
     if v.studio_sound {
-        out.push(("Podcast voice".into(), LabelKind::Extra));
+        out.push(("播客音色".into(), LabelKind::Extra));
     }
     if v.eq_custom_db.iter().any(|&g| g != 0.0) {
-        out.push(("Fine-tuned".into(), LabelKind::Extra));
+        out.push(("已微调".into(), LabelKind::Extra));
     }
     out
 }
@@ -1892,26 +1861,18 @@ impl VidarWindow {
         ui.vertical_centered(|ui| {
             // A pill-shaped tab bar: a sunken track with the active tab raised on it.
             const TABS: [(Tab, &str, &str); 4] = [
-                (
-                    Tab::Home,
-                    "Home",
-                    "Turn noise cancellation on or off, and pick your microphone",
-                ),
+                (Tab::Home, "主页", "开启或关闭降噪，选择麦克风"),
                 (
                     Tab::Test,
-                    "Sound",
-                    "How you sound: record yourself and compare every mode, voice tone, and your microphone's level and boost",
+                    "声音",
+                    "录音试听并对比各模式，调整音色、音量和增益",
                 ),
                 (
                     Tab::Settings,
-                    "Settings",
-                    "Appearance, start with Windows, performance, the virtual microphone, troubleshooting",
+                    "设置",
+                    "外观、开机启动、性能、虚拟麦克风和故障排查",
                 ),
-                (
-                    Tab::About,
-                    "About",
-                    "Version and updates, licence, and the components Vidar is built on",
-                ),
+                (Tab::About, "关于", "版本、更新、许可证和第三方组件"),
             ];
             let (h, pad) = (size::SEGMENT_H, size::SEGMENT_PAD);
             // 80 px per tab, less when the window is narrow or zoomed in.
@@ -2005,9 +1966,9 @@ impl VidarWindow {
             ui.label(RichText::new(&v.status).color(p.text));
             if let Some(d) = &v.detail {
                 let label = if self.show_details {
-                    "Hide details"
+                    "隐藏详情"
                 } else {
-                    "Show details"
+                    "显示详情"
                 };
                 if link(ui, p, label).clicked() {
                     self.show_details = !self.show_details;
@@ -2026,16 +1987,20 @@ impl VidarWindow {
         if !v.cable_installed && v.install == InstallState::Idle {
             card(ui, p, |ui| {
                 ui.label(
-                    RichText::new("One-time setup")
+                    RichText::new("首次设置")
                         .font(semi(ty::SUBTITLE))
                         .color(p.text),
                 );
-                ui.label(RichText::new("Apps get your clean voice from Vidar AI Microphone, which needs the VB-CABLE driver by VB-Audio (donationware).").color(p.muted));
+                ui.label(RichText::new("应用通过 Vidar AI Microphone 接收降噪后的人声。该设备需要 VB-Audio 提供的 VB-CABLE 捐赠软件驱动。").color(p.muted));
                 ui.add_space(space::XS);
-                if primary(ui, p, "Install virtual microphone", ui.available_width()) {
+                if primary(ui, p, "安装虚拟麦克风", ui.available_width()) {
                     self.handle.send(Cmd::InstallDriver);
                 }
-                ui.label(RichText::new("Windows will ask for permission. Your speakers and microphone stay as they are.").small().color(p.muted));
+                ui.label(
+                    RichText::new("Windows 会请求授权。扬声器和麦克风设置会保留。")
+                        .small()
+                        .color(p.muted),
+                );
             });
             ui.add_space(space::SM);
         }
@@ -2086,26 +2051,23 @@ impl VidarWindow {
 
         let (headline, sub) = match v.state {
             RunState::Running if v.muted => (
-                "Microphone muted".to_string(),
-                "Apps hear silence until you unmute".to_string(),
+                "麦克风已静音".to_string(),
+                "取消静音前，应用接收不到声音".to_string(),
             ),
             RunState::Running if v.idle => (
-                "Noise cancellation is on".to_string(),
-                format!("Paused until an app uses \"{}\"", short_cable_name(v)),
+                "降噪已开启".to_string(),
+                format!("已暂停，等待应用使用「{}」", short_cable_name(v)),
             ),
             RunState::Running => (
-                "Noise cancellation is on".to_string(),
-                format!("Apps hear \"{}\"", short_cable_name(v)),
+                "降噪已开启".to_string(),
+                format!("应用正在接收「{}」的声音", short_cable_name(v)),
             ),
-            RunState::Starting => ("Starting...".to_string(), String::new()),
+            RunState::Starting => ("正在开启…".to_string(), String::new()),
             RunState::Stopping => (
-                "Stopping...".to_string(),
-                "Giving your microphone back to Windows".to_string(),
+                "正在关闭…".to_string(),
+                "正在恢复 Windows 麦克风".to_string(),
             ),
-            RunState::Stopped => (
-                "Noise cancellation is off".to_string(),
-                "Click the button to start".to_string(),
-            ),
+            RunState::Stopped => ("降噪已关闭".to_string(), "点击按钮开启".to_string()),
         };
         ui.vertical_centered(|ui| {
             ui.label(RichText::new(headline).font(semi(ty::TITLE)).color(p.text));
@@ -2121,13 +2083,13 @@ impl VidarWindow {
 
         let running = v.state != RunState::Stopped;
         card(ui, p, |ui| {
-            section(ui, p, "Microphone");
+            section(ui, p, "麦克风");
             let current = v
                 .inputs
                 .iter()
                 .find(|c| c.id == v.selected_input)
                 .map(|c| c.label.clone())
-                .unwrap_or_else(|| "Windows default microphone".into());
+                .unwrap_or_else(|| "Windows 默认麦克风".into());
             ui.add_enabled_ui(!running && v.test.phase != TestPhase::Recording, |ui| {
                 egui::ComboBox::from_id_salt("mic")
                     .width(ui.available_width())
@@ -2136,7 +2098,7 @@ impl VidarWindow {
                         for c in &v.inputs {
                             let mut label = c.label.clone();
                             if c.is_default {
-                                label.push_str("  (Windows default)");
+                                label.push_str("（Windows 默认）");
                             }
                             if ui
                                 .selectable_label(c.id == v.selected_input, label)
@@ -2151,7 +2113,7 @@ impl VidarWindow {
             });
             if running {
                 ui.label(
-                    RichText::new("Turn noise cancellation off to switch microphones")
+                    RichText::new("关闭降噪后即可切换麦克风")
                         .small()
                         .color(p.muted),
                 );
@@ -2189,12 +2151,12 @@ impl VidarWindow {
             // The introduction only until there is something to compare.
             if t.variants.is_empty() {
                 ui.label(
-                    RichText::new("Find your best setting")
+                    RichText::new("试听并选择模式")
                         .font(semi(ty::SUBTITLE))
                         .color(p.text),
                 );
                 ui.label(
-                    RichText::new("Record yourself talking with your usual background noise. Vidar runs that recording through every mode so you can listen and compare.")
+                    RichText::new("在平常的环境中录下一段讲话。Vidar 会用各模式处理这段录音，供你试听和对比。")
                         .color(p.muted),
                 );
                 ui.add_space(space::SM);
@@ -2204,35 +2166,26 @@ impl VidarWindow {
             let width = ui.available_width();
             if recording || analyzing {
                 ui.horizontal(|ui| {
-                    let cancel_w = 84.0; // wide enough for "Cancel"
+                    let cancel_w = 84.0; // wide enough for "取消"
                     let main_w = width - cancel_w - ui.spacing().item_spacing.x;
                     if recording {
                         let enough = t.progress * t.max_seconds >= 2.0;
                         let r = ui
                             .add_enabled_ui(enough, |ui| {
-                                button(ui, p, Kind::DangerSolid, "Stop and compare", main_w)
+                                button(ui, p, Kind::DangerSolid, "停止并对比", main_w)
                             })
                             .inner;
-                        if r.tip((
-                            "Stop and compare",
-                            "Ends the recording here and runs it through every mode.",
-                        ))
-                        .on_disabled_hover_ui(|ui| {
-                            tip_ui(
-                                ui,
-                                (
-                                    "Stop and compare",
-                                    "Keep talking: at least 2 seconds are needed.",
-                                ),
-                            )
-                        })
-                        .clicked()
+                        if r.tip(("停止并对比", "结束录音并用各模式处理。"))
+                            .on_disabled_hover_ui(|ui| {
+                                tip_ui(ui, ("停止并对比", "请继续说话，至少需要 2 秒录音。"))
+                            })
+                            .clicked()
                         {
                             self.handle.send(Cmd::FinishTest);
                         }
                     } else {
                         let label = format!(
-                            "Comparing {} of {}...",
+                            "正在比较第 {} 项，共 {} 项…",
                             ((t.progress * TEST_OPTIONS.len() as f64) as usize + 1)
                                 .min(TEST_OPTIONS.len()),
                             TEST_OPTIONS.len()
@@ -2245,11 +2198,11 @@ impl VidarWindow {
                         ui,
                         p,
                         Kind::Secondary,
-                        "Cancel",
+                        "取消",
                         cancel_w,
                         Some(size::BUTTON_H),
                     )
-                    .tip(("Cancel", "Throws this recording away."))
+                    .tip(("取消", "丢弃这段录音。"))
                     .clicked()
                     {
                         self.handle.send(Cmd::StopTest);
@@ -2259,9 +2212,9 @@ impl VidarWindow {
                 ui,
                 p,
                 if t.variants.is_empty() {
-                    "Start recording"
+                    "开始录音"
                 } else {
-                    "Record again"
+                    "重新录音"
                 },
                 width,
                 TIP_RECORD,
@@ -2299,7 +2252,13 @@ impl VidarWindow {
             && t.phase != TestPhase::Recording
             && t.phase != TestPhase::Analyzing;
         if !ready {
-            ui.label(RichText::new(format!("Up to {MAX_TEST_SECONDS:.0} seconds. Plays on your speakers; nothing is saved to disk")).small().color(p.muted));
+            ui.label(
+                RichText::new(format!(
+                    "最多录制 {MAX_TEST_SECONDS:.0} 秒。通过扬声器播放，录音仅保存在内存中"
+                ))
+                .small()
+                .color(p.muted),
+            );
             ui.add_space(space::SM);
             self.tone_card(ui, p, v);
             ui.add_space(space::SM);
@@ -2313,15 +2272,15 @@ impl VidarWindow {
             None
         };
         card(ui, p, |ui| {
-            section_help(ui, p, "Compare", COMPARE_HELP);
+            section_help(ui, p, "对比", COMPARE_HELP);
             if !t.speech_detected {
                 banner(ui, p, Tone::Warn, |ui| {
                     ui.label(
-                        RichText::new("No speech found in this recording")
+                        RichText::new("录音中未检测到人声")
                             .font(semi(ty::BODY))
                             .color(p.text),
                     );
-                    ui.label(RichText::new("You can still hear how each mode removes your background noise. To compare how your voice sounds, record again and talk normally.").small().color(p.muted));
+                    ui.label(RichText::new("你仍可试听各模式的背景降噪效果。要比较人声效果，请重新录音并正常讲话。").small().color(p.muted));
                 });
                 ui.add_space(space::SM);
             }
@@ -2329,11 +2288,9 @@ impl VidarWindow {
         });
         ui.add_space(space::SM);
         ui.label(
-            RichText::new(
-                "Click a tile to hear it and use it. Space plays or stops, Up and Down switch versions",
-            )
-            .small()
-            .color(p.muted),
+            RichText::new("点击卡片试听并选择。空格播放或停止，上下方向键切换版本")
+                .small()
+                .color(p.muted),
         );
         ui.add_space(space::SM);
         self.tone_card(ui, p, v);
@@ -2526,7 +2483,7 @@ impl VidarWindow {
             painter.text(
                 rect.left_top() + vec2(24.0, 12.0),
                 Align2::LEFT_CENTER,
-                format!("REC  {}  - talk normally", fmt_secs(elapsed)),
+                format!("录音中 {} · 请正常讲话", fmt_secs(elapsed)),
                 semi(ty::CAPTION),
                 p.text,
             );
@@ -2555,7 +2512,7 @@ impl VidarWindow {
             painter.text(
                 rect.left_top() + vec2(10.0, 8.0),
                 Align2::LEFT_TOP,
-                "Processing your recording with every mode...",
+                "正在用各模式处理录音…",
                 semi(ty::CAPTION),
                 p.text,
             );
@@ -2566,7 +2523,7 @@ impl VidarWindow {
             painter.text(
                 rect.center(),
                 Align2::CENTER_CENTER,
-                "Your recording appears here",
+                "录音将在此显示",
                 FontId::proportional(ty::BODY),
                 p.muted,
             );
@@ -2716,11 +2673,11 @@ impl VidarWindow {
         if let Some(d) = recorded_level(self.selected, v).filter(|_| ready) {
             let d = d as f32;
             let (word, c) = if d > LEVEL_LOUD_DB {
-                ("Level: too loud", p.danger)
+                ("音量过高", p.danger)
             } else if d >= LEVEL_QUIET_DB {
-                ("Level: good", p.accent)
+                ("音量适中", p.accent)
             } else {
-                ("Level: quiet", p.warn)
+                ("音量偏低", p.warn)
             };
             let galley = painter.layout_no_wrap(word.to_string(), semi(ty::MICRO), c);
             let pad = vec2(space::SM - 2.0, 1.0);
@@ -2764,10 +2721,8 @@ impl VidarWindow {
     fn transport(&mut self, ui: &mut egui::Ui, p: &Pal, v: &View, playing: bool) {
         let t = &v.test;
         ui.horizontal(|ui| {
-            let (r, resp) = ui.allocate_exact_size(
-                vec2(size::BUTTON_H, size::BUTTON_H),
-                Sense::click(),
-            );
+            let (r, resp) =
+                ui.allocate_exact_size(vec2(size::BUTTON_H, size::BUTTON_H), Sense::click());
             let painter = ui.painter();
             let hovered = resp.hovered();
             let fill = if resp.is_pointer_button_down_on() {
@@ -2783,23 +2738,48 @@ impl VidarWindow {
                 egui::WidgetInfo::labeled(
                     egui::Role::Button,
                     true,
-                    if playing { "Stop" } else { "Play" },
+                    if playing { "停止" } else { "播放" },
                 )
             });
             if playing {
-                painter.rect_filled(Rect::from_center_size(r.center(), vec2(10.0, 10.0)), 2.0, p.on_accent);
+                painter.rect_filled(
+                    Rect::from_center_size(r.center(), vec2(10.0, 10.0)),
+                    2.0,
+                    p.on_accent,
+                );
             } else {
                 let c = r.center() + vec2(1.5, 0.0);
-                painter.add(egui::Shape::convex_polygon(vec![c + vec2(-4.5, -7.0), c + vec2(7.0, 0.0), c + vec2(-4.5, 7.0)], p.on_accent, Stroke::NONE));
+                painter.add(egui::Shape::convex_polygon(
+                    vec![
+                        c + vec2(-4.5, -7.0),
+                        c + vec2(7.0, 0.0),
+                        c + vec2(-4.5, 7.0),
+                    ],
+                    p.on_accent,
+                    Stroke::NONE,
+                ));
             }
             if hovered {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
             }
-            if resp.tip(if playing { ("Stop", "Stops playback. Shortcut: Space.") } else { ("Play", "Plays the selected version. Shortcut: Space.") }).clicked() {
+            if resp
+                .tip(if playing {
+                    ("停止", "停止播放。快捷键为空格。")
+                } else {
+                    ("播放", "播放所选版本。快捷键为空格。")
+                })
+                .clicked()
+            {
                 if playing {
                     self.stop_playback(v);
                 } else {
-                    let start = self.sel.map_or(self.cursor, |(a, b)| if (a..b).contains(&self.cursor) { self.cursor } else { a });
+                    let start = self.sel.map_or(self.cursor, |(a, b)| {
+                        if (a..b).contains(&self.cursor) {
+                            self.cursor
+                        } else {
+                            a
+                        }
+                    });
                     self.play_from(start);
                 }
             }
@@ -2808,17 +2788,28 @@ impl VidarWindow {
             ui.add_space(space::XS);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
-                ui.label(RichText::new(fmt_secs(head * t.seconds)).font(semi(ty::BODY)).color(p.text));
-                ui.label(RichText::new(format!("  /  {}", fmt_secs(t.seconds))).font(FontId::proportional(ty::BODY)).color(p.muted));
+                ui.label(
+                    RichText::new(fmt_secs(head * t.seconds))
+                        .font(semi(ty::BODY))
+                        .color(p.text),
+                );
+                ui.label(
+                    RichText::new(format!("  /  {}", fmt_secs(t.seconds)))
+                        .font(FontId::proportional(ty::BODY))
+                        .color(p.muted),
+                );
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if self.sel.is_some()
-                    && link(ui, p, "Clear loop").tip(("Clear loop", "Plays the whole recording again. Double-clicking the waveform does the same.")).clicked() {
-                        self.sel = None;
-                        if playing {
-                            self.play_from(t.progress);
-                        }
+                    && link(ui, p, "清除循环区间")
+                        .tip(("清除循环区间", "恢复播放整段录音。双击波形也可清除循环。"))
+                        .clicked()
+                {
+                    self.sel = None;
+                    if playing {
+                        self.play_from(t.progress);
                     }
+                }
             });
         });
     }
@@ -2865,7 +2856,7 @@ impl VidarWindow {
             StrokeKind::Inside,
         );
         resp.widget_info(|| {
-            egui::WidgetInfo::selected(egui::Role::RadioButton, true, selected, "Original")
+            egui::WidgetInfo::selected(egui::Role::RadioButton, true, selected, "原声")
         });
         focus_ring(ui, p, &resp, radius::MD);
         let ind = pos2(r.left() + 18.0, r.center().y);
@@ -2881,7 +2872,7 @@ impl VidarWindow {
         painter.text(
             pos2(r.left() + 34.0, r.center().y),
             Align2::LEFT_CENTER,
-            "Original",
+            "原声",
             semi(ty::BODY),
             p.text,
         );
@@ -2896,10 +2887,7 @@ impl VidarWindow {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
         if resp
-            .tip((
-                "Original",
-                "Your recording as the microphone delivered it, without noise removal or voice tone.",
-            ))
+            .tip(("原声", "麦克风录制的原始声音，未经过降噪或音色处理。"))
             .clicked()
             && !(selected && playing)
         {
@@ -2994,7 +2982,7 @@ impl VidarWindow {
                 p.muted,
             );
             let why = var.unavailable.clone().unwrap_or_default();
-            resp.tip_with(|ui| tip_ui_owned(ui, "Not available", &why));
+            resp.tip_with(|ui| tip_ui_owned(ui, "不可用", &why));
             return;
         }
 
@@ -3072,39 +3060,54 @@ impl VidarWindow {
             ui.label(RichText::new(option_name(&var.option)).font(semi(ty::BODY)));
             if best {
                 ui.label(
-                    RichText::new("★ Best for you: removes the most noise without making your voice noticeably quieter.")
+                    RichText::new("★ 推荐：尽量去除背景噪声，同时保留人声音量。")
                         .size(ty::CAPTION)
                         .color(p.accent),
                 );
             }
             ui.add_space(space::XS);
             ui.label(
-                RichText::new(format!("Noise removed: {:.0} dB", var.noise_removed_db)).size(ty::CAPTION),
+                RichText::new(format!("降噪量 {:.0} dB", var.noise_removed_db)).size(ty::CAPTION),
             );
-            ui.label(RichText::new(METRIC_TIPS[0].1).size(ty::CAPTION).color(p.muted));
+            ui.label(
+                RichText::new(METRIC_TIPS[0].1)
+                    .size(ty::CAPTION)
+                    .color(p.muted),
+            );
             if speech {
                 ui.add_space(space::XXS);
                 ui.label(
-                    RichText::new(format!("Voice: {:+.1} dB", var.voice_change_db)).size(ty::CAPTION),
+                    RichText::new(format!("人声音量变化 {:+.1} dB", var.voice_change_db))
+                        .size(ty::CAPTION),
                 );
-                ui.label(RichText::new(METRIC_TIPS[1].1).size(ty::CAPTION).color(p.muted));
+                ui.label(
+                    RichText::new(METRIC_TIPS[1].1)
+                        .size(ty::CAPTION)
+                        .color(p.muted),
+                );
             }
             ui.add_space(space::XXS);
+            ui.label(RichText::new(format!("延迟约 {:.0} ms", var.delay_ms)).size(ty::CAPTION));
             ui.label(
-                RichText::new(format!("Delay: about {:.0} ms", var.delay_ms)).size(ty::CAPTION),
+                RichText::new(METRIC_TIPS[2].1)
+                    .size(ty::CAPTION)
+                    .color(p.muted),
             );
-            ui.label(RichText::new(METRIC_TIPS[2].1).size(ty::CAPTION).color(p.muted));
             ui.add_space(space::XXS);
             ui.label(
                 RichText::new(format!(
-                    "Processor: {} ({} on this PC's {} logical cores)",
+                    "处理器占用 {}（{}，本机共 {} 个逻辑核心）",
                     cpu_whole_text(var.cpu_percent),
                     cpu_text(var.cpu_percent),
                     cpu_count()
                 ))
                 .size(ty::CAPTION),
             );
-            ui.label(RichText::new(METRIC_TIPS[3].1).size(ty::CAPTION).color(p.muted));
+            ui.label(
+                RichText::new(METRIC_TIPS[3].1)
+                    .size(ty::CAPTION)
+                    .color(p.muted),
+            );
         });
         if resp.clicked() {
             // Choosing a tile is choosing that mode; it also plays it.
@@ -3121,13 +3124,9 @@ impl VidarWindow {
     /// changes are heard right away, and they also apply to noise cancellation.
     fn tone_card(&mut self, ui: &mut egui::Ui, p: &Pal, v: &View) {
         card(ui, p, |ui| {
-            section_help(ui, p, "Voice tone", TONE_HELP);
+            section_help(ui, p, "音色", TONE_HELP);
 
-            ui.label(
-                RichText::new("Equalizer")
-                    .font(semi(ty::BODY))
-                    .color(p.text),
-            );
+            ui.label(RichText::new("均衡器").font(semi(ty::BODY)).color(p.text));
             let chosen = FIX_CHOICES.iter().position(|(k, _, _)| *k == v.mic_fix);
             let mode = match v.mic_fix.as_str() {
                 "auto" => 0,
@@ -3137,7 +3136,7 @@ impl VidarWindow {
             if let Some(i) = segmented(
                 ui,
                 p,
-                &["Automatic", "Choose", "Off"],
+                &["自动", "手动选择", "关闭"],
                 Some(mode),
                 true,
                 &FIX_TIPS,
@@ -3178,8 +3177,8 @@ impl VidarWindow {
             if switch_row(
                 ui,
                 p,
-                "Podcast voice",
-                "Close and even, like a podcast host",
+                "播客音色",
+                "声音贴近、音量均匀，类似播客",
                 v.studio_sound,
                 TIP_PODCAST,
             ) {
@@ -3191,16 +3190,16 @@ impl VidarWindow {
             let tuned = v.eq_custom_db.iter().any(|&g| g != 0.0);
             ui.horizontal(|ui| {
                 let label = match (self.curve_open, tuned) {
-                    (true, _) => "Hide fine-tune",
-                    (false, true) => "Fine-tune (changed)",
-                    (false, false) => "Fine-tune",
+                    (true, _) => "隐藏微调",
+                    (false, true) => "微调（已修改）",
+                    (false, false) => "微调",
                 };
                 if link(ui, p, label).clicked() {
                     self.curve_open = !self.curve_open;
                 }
                 if tuned {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if link(ui, p, "Reset fine-tune").clicked() {
+                        if link(ui, p, "重置微调").clicked() {
                             self.handle.send(Cmd::SetEqCustom {
                                 gains_db: [0.0; vidar_dsp::EQ_BANDS],
                                 save: true,
@@ -3221,7 +3220,7 @@ impl VidarWindow {
             if v.test.variants.is_empty() {
                 ui.add_space(space::XXS);
                 ui.label(
-                    RichText::new("Record yourself above to hear each change as you make it")
+                    RichText::new("先在上方录音，即可试听每项调整")
                         .small()
                         .color(p.muted),
                 );
@@ -3231,7 +3230,7 @@ impl VidarWindow {
 
     // ------------------------------------------------------------ Settings
 
-    /// "How loud apps hear you": a live bar with quiet / good / loud zones and one line of
+    /// "应用接收到的音量": a live bar with quiet / good / loud zones and one line of
     /// advice that names the control to change.
     /// Returns true when its advice names Boost, Auto level or Microphone level, so the card
     /// can show those controls.
@@ -3316,12 +3315,12 @@ impl VidarWindow {
             );
         }
         let now = match state {
-            None => "Turn noise cancellation on to see your level live.".to_string(),
+            None => "开启降噪后可查看实时音量。".to_string(),
             Some(true) if v.test.phase == TestPhase::Recording => {
-                "Estimated from the recording: the microphone plus the gain Vidar adds.".to_string()
+                "根据录音估算，包含 Vidar 增益。".to_string()
             }
-            Some(true) => "Estimated while Vidar is paused (no app listening).".to_string(),
-            Some(false) => "Live: what apps hear now.".to_string(),
+            Some(true) => "Vidar 已暂停，显示估算音量。".to_string(),
+            Some(false) => "实时显示应用收到的音量。".to_string(),
         };
         resp.tip_with(|ui| {
             tip_ui(ui, TIP_LEVEL);
@@ -3342,7 +3341,7 @@ impl VidarWindow {
         } else {
             recorded_level(self.selected, v)
         };
-        ui.label(RichText::new("How loud apps hear you").color(p.text))
+        ui.label(RichText::new("应用接收到的音量").color(p.text))
             .tip(TIP_LEVEL);
         let heard = if live_now {
             self.voice_db
@@ -3352,35 +3351,35 @@ impl VidarWindow {
             recorded
         };
         let from = if live_now && v.idle {
-            "Estimated (no app listening): "
+            "估算值（无应用录音）："
         } else if live_now {
             ""
         } else {
-            "From your recording (colours in the waveform): "
+            "来自录音（参见波形颜色）："
         };
         let advice = |d: f64| -> (&'static str, Color32) {
             if d < f64::from(LEVEL_QUIET_DB) {
                 (
                     if !v.auto_level {
-                        "a bit quiet. Turn on Auto level below."
+                        "音量偏小，试试开启下方的自动音量。"
                     } else if v.mic_boost_db < 14.5 {
-                        "still quiet. Raise Boost one step."
+                        "音量仍偏小，请将增益调高一档。"
                     } else {
-                        "still quiet. Raise Microphone level below, or move closer."
+                        "音量仍偏小，请提高麦克风音量或靠近麦克风。"
                     },
                     p.warn,
                 )
             } else if d > f64::from(LEVEL_LOUD_DB) {
                 (
                     if v.mic_boost_db > 0.5 {
-                        "too loud. Lower Boost one step."
+                        "音量过大，请将增益调低一档。"
                     } else {
-                        "too loud. Lower Microphone level below, or move back a little."
+                        "音量过大，请调低麦克风音量或稍远离麦克风。"
                     },
                     p.danger,
                 )
             } else {
-                ("good level. Nothing to change.", p.accent)
+                ("音量合适。", p.accent)
             }
         };
         let (text, color) = match heard {
@@ -3395,13 +3394,14 @@ impl VidarWindow {
                 };
                 (line, c)
             }
-            None if live_now => ("Talk normally for a few seconds...".to_string(), p.muted),
+            None if live_now => ("请正常说话几秒…".to_string(), p.muted),
             None if live.is_some() => (
-                "Paused while no app uses Vidar AI Microphone. Open your call or recorder and talk, or record yourself above.".to_string(),
+                "当前无应用使用 Vidar AI Microphone。可打开通话或录音应用后说话，也可在上方录音。"
+                    .to_string(),
                 p.muted,
             ),
             None => (
-                "Record yourself above, or turn noise cancellation on and talk, to see your level.".to_string(),
+                "在上方录音，或开启降噪后讲话，即可查看音量。".to_string(),
                 p.muted,
             ),
         };
@@ -3414,14 +3414,10 @@ impl VidarWindow {
     fn mic_level(&mut self, ui: &mut egui::Ui, p: &Pal, v: &View) {
         let Some(vol) = v.mic_volume else {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Microphone level").color(p.text))
+                ui.label(RichText::new("麦克风音量").color(p.text))
                     .tip(TIP_MIC_LEVEL);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(
-                        RichText::new("Not adjustable for this microphone")
-                            .small()
-                            .color(p.muted),
-                    );
+                    ui.label(RichText::new("此麦克风不支持调节").small().color(p.muted));
                 });
             });
             return;
@@ -3430,7 +3426,7 @@ impl VidarWindow {
             self.mic_level = vol.level;
         }
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Microphone level").color(p.text))
+            ui.label(RichText::new("麦克风音量").color(p.text))
                 .tip(TIP_MIC_LEVEL);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(
@@ -3463,23 +3459,23 @@ impl VidarWindow {
         if vol.muted {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("Muted in Windows: Vidar hears nothing.")
+                    RichText::new("Windows 已将麦克风静音，Vidar 收不到声音。")
                         .small()
                         .color(p.danger),
                 );
-                if link(ui, p, "Unmute").clicked() {
+                if link(ui, p, "取消静音").clicked() {
                     self.handle.send(Cmd::SetMicMuted(false));
                 }
             });
         } else if self.clip_secs > 0.0 {
             ui.label(
-                RichText::new("Your microphone is overloading. Lower Microphone level.")
+                RichText::new("麦克风输入过载，请调低麦克风音量。")
                     .small()
                     .color(p.danger),
             );
         } else {
             ui.label(
-                RichText::new("The same as Input volume in Windows Sound settings")
+                RichText::new("与 Windows 声音设置中的输入音量相同")
                     .small()
                     .color(p.muted),
             );
@@ -3490,7 +3486,7 @@ impl VidarWindow {
     /// the Sound tab, under the recording, so a change can be checked by ear.
     fn microphone_card(&mut self, ui: &mut egui::Ui, p: &Pal, v: &View) {
         card(ui, p, |ui| {
-            section_help(ui, p, "Microphone", TIP_MIC_CARD);
+            section_help(ui, p, "麦克风", TIP_MIC_CARD);
             // When the meter's advice names one of the folded controls, show them.
             let advised = self.loudness_meter(ui, p, v);
             ui.add_space(space::XS);
@@ -3498,17 +3494,17 @@ impl VidarWindow {
             // Level, Boost and Auto level: needed only when the meter says so.
             let mut changed = Vec::new();
             if v.mic_boost_db.abs() >= 0.5 {
-                changed.push(format!("Boost +{:.0} dB", v.mic_boost_db));
+                changed.push(format!("增益 +{:.0} dB", v.mic_boost_db));
             }
             if v.auto_level {
-                changed.push("Auto level on".to_string());
+                changed.push("自动音量已开启".to_string());
             }
             let label = if self.mic_more {
-                "Fewer microphone options".to_string()
+                "收起麦克风选项".to_string()
             } else if changed.is_empty() {
-                "More microphone options".to_string()
+                "更多麦克风选项".to_string()
             } else {
-                format!("More microphone options ({})", changed.join(", "))
+                format!("更多麦克风选项（{}）", changed.join(", "))
             };
             if !advised && link(ui, p, &label).clicked() {
                 self.mic_more = !self.mic_more;
@@ -3517,13 +3513,13 @@ impl VidarWindow {
                 ui.add_space(space::XS);
                 self.mic_level(ui, p, v);
                 ui.add_space(space::SM);
-                section_help(ui, p, "Boost", BOOST_HELP);
+                section_help(ui, p, "增益", BOOST_HELP);
                 let boosts = [0.0, 5.0, 10.0, 15.0];
                 let sel = boosts.iter().position(|b| (b - v.mic_boost_db).abs() < 0.5);
                 if let Some(i) = segmented(
                     ui,
                     p,
-                    &["Off", "+5 dB", "+10 dB", "+15 dB"],
+                    &["关闭", "+5 dB", "+10 dB", "+15 dB"],
                     sel,
                     true,
                     &BOOST_TIPS,
@@ -3534,8 +3530,8 @@ impl VidarWindow {
                 if switch_row(
                     ui,
                     p,
-                    "Auto level",
-                    "Too quiet? Try this before Boost",
+                    "自动音量",
+                    "声音偏小可先试试自动音量",
                     v.auto_level,
                     TIP_AUTO_LEVEL,
                 ) {
@@ -3548,7 +3544,7 @@ impl VidarWindow {
                 && (v.vad_threshold - 0.70).abs() < 0.005;
             if !recommended {
                 ui.add_space(space::XXS);
-                if link(ui, p, "Reset to recommended").tip(TIP_RESET).clicked() {
+                if link(ui, p, "恢复推荐设置").tip(TIP_RESET).clicked() {
                     self.handle.send(Cmd::SetBoost(0.0));
                     if v.auto_level {
                         self.handle.send(Cmd::SetAutoLevel(false));
@@ -3561,8 +3557,8 @@ impl VidarWindow {
 
     fn settings(&mut self, ui: &mut egui::Ui, p: &Pal, v: &View) {
         card(ui, p, |ui| {
-            section(ui, p, "General");
-            ui.label(RichText::new("Appearance").color(p.text));
+            section(ui, p, "常规");
+            ui.label(RichText::new("外观").color(p.text));
             let idx = match self.theme.as_str() {
                 "light" => 1,
                 "dark" => 2,
@@ -3571,7 +3567,7 @@ impl VidarWindow {
             if let Some(i) = segmented(
                 ui,
                 p,
-                &["Auto", "Light", "Dark"],
+                &["跟随系统", "浅色", "深色"],
                 Some(idx),
                 true,
                 &THEME_TIPS,
@@ -3585,8 +3581,8 @@ impl VidarWindow {
             if switch_row(
                 ui,
                 p,
-                "Start with Windows",
-                "Starts in the tray, noise cancellation off",
+                "开机启动",
+                "启动后驻留托盘，降噪保持关闭",
                 v.start_with_windows,
                 TIP_AUTOSTART,
             ) {
@@ -3594,19 +3590,19 @@ impl VidarWindow {
                     .send(Cmd::SetStartWithWindows(!v.start_with_windows));
             }
             ui.add_space(space::XXS);
-            if link(ui, p, "How to use Vidar in a specific app").clicked() {
+            if link(ui, p, "在指定应用中使用 Vidar").clicked() {
                 self.show_help = true;
             }
         });
         ui.add_space(space::SM);
 
         card(ui, p, |ui| {
-            section(ui, p, "Performance");
+            section(ui, p, "性能");
             if switch_row(
                 ui,
                 p,
-                "Pause when no app is listening",
-                "Saves processor time and battery",
+                "无应用录音时暂停",
+                "减少处理器占用和耗电",
                 v.pause_when_unused,
                 TIP_PAUSE,
             ) {
@@ -3614,13 +3610,13 @@ impl VidarWindow {
                     .send(Cmd::SetPauseWhenUnused(!v.pause_when_unused));
             }
             ui.add_space(space::XS);
-            section_help(ui, p, "When the processor is busy", CPU_HELP);
+            section_help(ui, p, "处理器繁忙时", CPU_HELP);
             const LIMITS: [&str; 3] = ["off", "voice", "any"];
             let sel = LIMITS.iter().position(|l| *l == v.cpu_fallback);
             if let Some(i) = segmented(
                 ui,
                 p,
-                &["Keep my mode", "Down to Voice", "As far as needed"],
+                &["保持当前模式", "最低降到 Voice", "按需降低"],
                 sel,
                 true,
                 &CPU_TIPS,
@@ -3631,40 +3627,40 @@ impl VidarWindow {
         ui.add_space(space::SM);
 
         card(ui, p, |ui| {
-            section_help(ui, p, "Virtual microphone", TIP_INSTALL);
+            section_help(ui, p, "虚拟麦克风", TIP_INSTALL);
             ui.horizontal(|ui| {
                 let (tone, text) = if v.cable_installed {
                     (
                         Tone::Good,
-                        format!("Installed: apps see \"{}\"", short_cable_name(v)),
+                        format!("已安装，应用可选择「{}」", short_cable_name(v)),
                     )
                 } else {
                     (
                         Tone::Warn,
-                        "Not installed: apps cannot get your clean voice yet".to_string(),
+                        "尚未安装，应用暂时无法接收降噪后的声音".to_string(),
                     )
                 };
                 tone_icon(ui, p, tone);
                 ui.label(RichText::new(text).color(p.text));
             });
             ui.label(
-                RichText::new("Runs on VB-CABLE by VB-Audio, donationware (see About)")
+                RichText::new("使用 VB-Audio 的 VB-CABLE 捐赠软件（详见关于）")
                     .small()
                     .color(p.muted),
             );
             ui.add_space(space::XXS);
             ui.horizontal(|ui| {
                 if v.cable_installed {
-                    if secondary(ui, p, "Reinstall").tip(TIP_REINSTALL).clicked() {
+                    if secondary(ui, p, "重新安装").tip(TIP_REINSTALL).clicked() {
                         self.handle.send(Cmd::InstallDriver);
                     }
-                    if button(ui, p, Kind::Danger, "Uninstall", 0.0)
+                    if button(ui, p, Kind::Danger, "卸载", 0.0)
                         .tip(TIP_UNINSTALL)
                         .clicked()
                     {
                         self.confirm_uninstall = true;
                     }
-                } else if primary_tip(ui, p, "Install virtual microphone", 220.0, TIP_INSTALL) {
+                } else if primary_tip(ui, p, "安装虚拟麦克风", 220.0, TIP_INSTALL) {
                     self.handle.send(Cmd::InstallDriver);
                 }
             });
@@ -3672,12 +3668,12 @@ impl VidarWindow {
         ui.add_space(space::SM);
 
         card(ui, p, |ui| {
-            section(ui, p, "Advanced");
+            section(ui, p, "高级");
             if switch_row(
                 ui,
                 p,
-                "Raw microphone signal",
-                "Skips the microphone's own effects",
+                "使用原始麦克风信号",
+                "跳过麦克风自带的音效",
                 v.raw_capture,
                 TIP_RAW,
             ) {
@@ -3685,7 +3681,7 @@ impl VidarWindow {
             }
             ui.add_space(space::XS);
             ui.horizontal(|ui| {
-                if secondary(ui, p, "Open logs").tip(TIP_LOGS).clicked() {
+                if secondary(ui, p, "打开日志").tip(TIP_LOGS).clicked() {
                     let _ = std::process::Command::new("explorer")
                         .arg(crate::logging::log_dir())
                         .spawn();
@@ -3711,10 +3707,10 @@ impl VidarWindow {
                 ui,
                 p.accent.gamma_multiply(alpha::TINT),
                 p.accent,
-                concat!("Version ", env!("CARGO_PKG_VERSION")),
+                concat!("版本 ", env!("CARGO_PKG_VERSION")),
             );
             ui.add_space(space::SM);
-            ui.label(RichText::new("AI noise cancellation for your microphone").color(p.muted));
+            ui.label(RichText::new("麦克风 AI 降噪").color(p.muted));
         });
         ui.add_space(space::LG);
 
@@ -3724,7 +3720,7 @@ impl VidarWindow {
         // VB-Audio's distribution terms ask that users can identify VB-CABLE, see where it comes
         // from and that it is donationware: https://vb-audio.com/Services/licensing.htm
         card(ui, p, |ui| {
-            section(ui, p, "Virtual microphone");
+            section(ui, p, "虚拟麦克风");
             ui.add_space(space::XS);
             ui.horizontal(|ui| {
                 ui.label(
@@ -3732,30 +3728,25 @@ impl VidarWindow {
                         .font(semi(ty::SUBTITLE))
                         .color(p.text),
                 );
-                badge(
-                    ui,
-                    p.blue.gamma_multiply(alpha::TINT),
-                    p.blue,
-                    "Donationware",
-                );
+                badge(ui, p.blue.gamma_multiply(alpha::TINT), p.blue, "捐赠软件");
             });
             ui.label(RichText::new("by VB-Audio Software").small().color(p.muted));
             ui.add_space(space::SM);
             ui.label(
                 RichText::new(
-                    "Vidar AI Microphone and Vidar Internal are VB-CABLE devices under Vidar's names. All participations are welcome.",
+                    "Vidar AI Microphone 和 Vidar Internal 均为使用 Vidar 名称的 VB-CABLE 设备，欢迎捐赠支持。",
                 )
                 .color(p.text),
             );
             ui.add_space(space::MD);
-            if primary(ui, p, "Support VB-Audio", 150.0) {
+            if primary(ui, p, "支持 VB-Audio", 150.0) {
                 open_url(VB_CABLE_URL);
             }
             ui.add_space(space::SM);
             // The origin VB-Audio's distribution terms ask us to name, as text.
             ui.label(
                 RichText::new(format!(
-                    "From {VB_CABLE_SITE}. Companies and organisations need a VB-CABLE licence from VB-Audio."
+                    "来源为 {VB_CABLE_SITE}。企业和组织需向 VB-Audio 购买 VB-CABLE 许可。"
                 ))
                 .small()
                 .color(p.muted),
@@ -3764,7 +3755,7 @@ impl VidarWindow {
         ui.add_space(space::SM);
 
         card(ui, p, |ui| {
-            section(ui, p, "Noise models");
+            section(ui, p, "降噪模型");
             ui.add_space(space::XS);
             for (i, &(name, by, licence, url)) in CREDITS.iter().enumerate() {
                 if i > 0 {
@@ -3779,7 +3770,7 @@ impl VidarWindow {
         ui.add_space(space::MD);
         ui.vertical_centered(|ui| {
             ui.label(
-                RichText::new("Vidar is MIT licensed. Other components and their licences: THIRD_PARTY_NOTICES.md")
+                RichText::new("Vidar 使用 MIT 许可。其他组件及许可见 THIRD_PARTY_NOTICES.md。")
                     .small()
                     .color(p.muted),
             );
@@ -3801,39 +3792,39 @@ impl VidarWindow {
         if matches!(v.install, InstallState::Running | InstallState::Done(_)) {
             egui::Modal::new(egui::Id::unique("install")).frame(modal_frame(p)).show(ctx, |ui| {
                 ui.set_width(size::DIALOG_W);
-                ui.label(RichText::new("Virtual microphone").font(semi(ty::SUBTITLE)).color(p.text));
+                ui.label(RichText::new("虚拟麦克风").font(semi(ty::SUBTITLE)).color(p.text));
                 ui.add_space(space::SM);
                 match &v.install {
                     InstallState::Running => {
                         ui.horizontal(|ui| {
                             ui.spinner();
-                            ui.label(if v.uninstalling { "Removing... click 'Yes' if Windows asks for permission." } else { "Installing... click 'Yes' if Windows asks for permission." });
+                            ui.label(if v.uninstalling { "正在移除…如 Windows 请求授权，请点击「是」。" } else { "正在安装…如 Windows 请求授权，请点击「是」。" });
                         });
                     }
                     InstallState::Done(Ok(())) if v.uninstalling => {
                         ui.label(if v.cable_installed {
-                            "Removed. Windows finishes the removal after a restart."
+                            "已移除。Windows 将在重启后完成清理。"
                         } else {
-                            "Removed. Your own microphone is the Windows default again."
+                            "已移除。Windows 已恢复原来的默认麦克风。"
                         });
                     }
                     InstallState::Done(Err(e)) if v.uninstalling => {
-                        ui.label(RichText::new(format!("Removal did not complete: {e}")).color(p.danger));
+                        ui.label(RichText::new(format!("移除未完成：{e}")).color(p.danger));
                     }
                     InstallState::Done(Ok(())) if v.cable_installed => {
-                        ui.label(RichText::new("Ready. Apps can now use Vidar AI Microphone.").color(p.accent));
+                        ui.label(RichText::new("已就绪。应用现在可以使用 Vidar AI Microphone。").color(p.accent));
                     }
                     InstallState::Done(Ok(())) => {
-                        ui.label("Setup finished. If Vidar AI Microphone does not appear within a few seconds, restart Windows once.");
+                        ui.label("安装已完成。如果几秒后仍找不到 Vidar AI Microphone，请重启 Windows。");
                     }
                     InstallState::Done(Err(e)) => {
-                        ui.label(RichText::new(format!("Installation did not complete: {e}")).color(p.danger));
+                        ui.label(RichText::new(format!("安装未完成：{e}")).color(p.danger));
                     }
                     InstallState::Idle => {}
                 }
                 if matches!(v.install, InstallState::Done(_)) {
                     ui.add_space(space::SM);
-                    let done = button(ui, p, Kind::Primary, "Done", 100.0);
+                    let done = button(ui, p, Kind::Primary, "完成", 100.0);
                     if !self.dialog_focused[0] {
                         done.request_focus();
                         self.dialog_focused[0] = true;
@@ -3847,18 +3838,18 @@ impl VidarWindow {
         if self.confirm_uninstall {
             let r = egui::Modal::new(egui::Id::unique("uninstall")).frame(modal_frame(p)).show(ctx, |ui| {
                 ui.set_width(size::DIALOG_W);
-                ui.label(RichText::new("Remove the virtual microphone?").font(semi(ty::SUBTITLE)).color(p.text));
+                ui.label(RichText::new("移除虚拟麦克风？").font(semi(ty::SUBTITLE)).color(p.text));
                 ui.add_space(space::SM);
-                ui.label("Vidar turns off and your own microphone becomes the Windows default again. Apps can no longer get your clean voice until you install it again.");
-                ui.label(RichText::new("Windows will ask for permission and may want a restart.").small().color(p.muted));
+                ui.label("Vidar 会关闭，Windows 将恢复原来的默认麦克风。重新安装前，应用无法接收降噪后的声音。");
+                ui.label(RichText::new("Windows 会请求授权，可能需要重启。").small().color(p.muted));
                 ui.add_space(space::SM);
                 let mut answer = None;
                 ui.horizontal(|ui| {
-                    if button(ui, p, Kind::DangerSolid, "Remove", 100.0).clicked() {
+                    if button(ui, p, Kind::DangerSolid, "移除", 100.0).clicked() {
                         answer = Some(true);
                     }
                     // A destructive question starts on the safe answer.
-                    let keep = button(ui, p, Kind::Secondary, "Keep it", 0.0);
+                    let keep = button(ui, p, Kind::Secondary, "保留", 0.0);
                     if !self.dialog_focused[1] {
                         keep.request_focus();
                         self.dialog_focused[1] = true;
@@ -3882,15 +3873,15 @@ impl VidarWindow {
         if self.show_help {
             let r = egui::Modal::new(egui::Id::unique("help")).frame(modal_frame(p)).show(ctx, |ui| {
                 ui.set_width(size::DIALOG_W);
-                ui.label(RichText::new("Using Vidar in apps").font(semi(ty::SUBTITLE)).color(p.text));
+                ui.label(RichText::new("在应用中使用 Vidar").font(semi(ty::SUBTITLE)).color(p.text));
                 ui.add_space(space::SM);
-                ui.label("With \"Use Vidar AI Microphone as the default\" on, apps that use the Windows default microphone switch automatically.");
+                ui.label("将 Vidar AI Microphone 设为 Windows 默认麦克风后，使用系统默认麦克风的应用会自动切换。");
                 ui.add_space(space::XS);
-                ui.label(RichText::new("If an app keeps its old microphone:").color(p.text));
-                ui.label(RichText::new(format!("open its audio settings and choose \"{}\".", short_cable_name(v))).color(p.accent));
-                ui.label(RichText::new("Keep your normal speakers or headphones for playback.").small().color(p.muted));
+                ui.label(RichText::new("如果某个应用仍在使用原来的麦克风：").color(p.text));
+                ui.label(RichText::new(format!("请打开它的音频设置并选择「{}」。", short_cable_name(v))).color(p.accent));
+                ui.label(RichText::new("播放设备仍请选择平时使用的扬声器或耳机。").small().color(p.muted));
                 ui.add_space(space::SM);
-                let got_it = button(ui, p, Kind::Primary, "Got it", 100.0);
+                let got_it = button(ui, p, Kind::Primary, "知道了", 100.0);
                 if !self.dialog_focused[2] {
                     got_it.request_focus();
                     self.dialog_focused[2] = true;
@@ -3909,7 +3900,7 @@ const VB_CABLE_URL: &str = "https://vb-audio.com/Cable/";
 /// The origin VB-Audio's distribution terms ask us to name.
 const VB_CABLE_SITE: &str = "www.vb-cable.com";
 
-/// (component, author, licence, homepage) shown under "Noise models" on the About tab.
+/// (component, author, licence, homepage) shown under "降噪模型" on the About tab.
 const CREDITS: &[(&str, &str, &str, &str)] = &[
     (
         "RNNoise",
@@ -4121,7 +4112,7 @@ pub fn run_window(
 // ------------------------------------------------------------ Updates
 // One block: the Home notice and the Settings card.
 
-const TIP_UPDATES: Tip = ("Check for updates", "When it starts and every 8 hours after that, Vidar asks GitHub for the latest version number. No personal data is sent. Installed copies can update themselves; the portable zip opens the download page.");
+const TIP_UPDATES: Tip = ("检查更新", "开启后，Vidar 会在启动时及之后每 8 小时向 GitHub 检查此仓库的版本。安装版支持在应用内更新，便携版会打开下载页面。");
 
 impl VidarWindow {
     /// Home: a short notice while a newer version is available.
@@ -4132,7 +4123,7 @@ impl VidarWindow {
         card(ui, p, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(format!("Vidar {version} is available"))
+                    RichText::new(format!("Vidar {version} 已可用"))
                         .font(semi(14.0))
                         .color(p.text),
                 );
@@ -4145,45 +4136,41 @@ impl VidarWindow {
         ui.add_space(8.0);
     }
 
-    /// "Update now" for installed copies, "Download" for the portable zip, or progress.
+    /// "立即更新" for installed copies, "下载" for the portable zip, or progress.
     fn update_action(&self, ui: &mut egui::Ui, p: &Pal, v: &View, page: &str) {
         match v.update.phase {
             UpdatePhase::Downloading(f) => {
                 ui.label(
-                    RichText::new(format!("Downloading... {:.0}%", f * 100.0))
+                    RichText::new(format!("正在下载… {:.0}%", f * 100.0))
                         .small()
                         .color(p.muted),
                 );
             }
             UpdatePhase::Launching => {
-                ui.label(
-                    RichText::new("Starting the installer...")
-                        .small()
-                        .color(p.muted),
-                );
+                ui.label(RichText::new("正在启动安装程序…").small().color(p.muted));
             }
             _ if v.update.installed => {
-                if primary(ui, p, "Update now", 110.0) {
+                if primary(ui, p, "立即更新", 110.0) {
                     self.handle.send(Cmd::InstallUpdate);
                 }
             }
             _ => {
-                if secondary(ui, p, "Download").clicked() {
+                if secondary(ui, p, "下载").clicked() {
                     open_url(page);
                 }
             }
         }
     }
 
-    /// Settings: the automatic check, "Check now" and what the last check found.
+    /// Settings: the automatic check, "立即检查" and what the last check found.
     fn updates_card(&mut self, ui: &mut egui::Ui, p: &Pal, v: &View) {
         card(ui, p, |ui| {
-            section(ui, p, "Updates");
+            section(ui, p, "更新");
             if switch_row(
                 ui,
                 p,
-                "Check for updates",
-                "When Vidar starts and every 8 hours, from GitHub",
+                "检查更新",
+                "启动时及之后每 8 小时在 GitHub 检查",
                 v.update.enabled,
                 TIP_UPDATES,
             ) {
@@ -4193,12 +4180,10 @@ impl VidarWindow {
             // The version itself is in the About header, right above this card.
             ui.horizontal(|ui| {
                 let (text, color) = match (&v.update.available, v.update.phase) {
-                    (_, UpdatePhase::Checking) => ("Checking...".to_string(), p.muted),
-                    (Some((ver, _)), _) => (format!("Vidar {ver} is available"), p.accent),
-                    (None, _) if v.update.up_to_date => {
-                        ("You have the latest version".to_string(), p.text)
-                    }
-                    (None, _) => ("Not checked yet".to_string(), p.muted),
+                    (_, UpdatePhase::Checking) => ("正在检查…".to_string(), p.muted),
+                    (Some((ver, _)), _) => (format!("Vidar {ver} 已可用"), p.accent),
+                    (None, _) if v.update.up_to_date => ("已是最新版本".to_string(), p.text),
+                    (None, _) => ("尚未检查".to_string(), p.muted),
                 };
                 ui.label(RichText::new(text).color(color));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -4207,7 +4192,7 @@ impl VidarWindow {
                     } else {
                         let busy = v.update.phase != UpdatePhase::Idle;
                         if ui
-                            .add_enabled_ui(!busy, |ui| secondary(ui, p, "Check now"))
+                            .add_enabled_ui(!busy, |ui| secondary(ui, p, "立即检查"))
                             .inner
                             .clicked()
                         {

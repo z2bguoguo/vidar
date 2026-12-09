@@ -1,4 +1,4 @@
-; Vidar setup, built with Inno Setup 6 by `cargo xtask installer` from dist\vidar.
+﻿; Vidar setup, built with Inno Setup 6 by `cargo xtask installer` from dist\vidar.
 ;
 ; - Installs for all users into Program Files: one UAC prompt covers the program and the
 ;   virtual microphone driver.
@@ -46,12 +46,12 @@ AppName=Vidar
 AppVersion={#AppVersion}
 AppVerName=Vidar {#AppVersion}
 AppPublisher=Vidar
-AppPublisherURL=https://github.com/skraga/vidar
-AppSupportURL=https://github.com/skraga/vidar/issues
-AppUpdatesURL=https://github.com/skraga/vidar/releases
+AppPublisherURL=https://github.com/z2bguoguo/vidar
+AppSupportURL=https://github.com/z2bguoguo/vidar/issues
+AppUpdatesURL=https://github.com/z2bguoguo/vidar/releases
 VersionInfoVersion={#AppVersion}
 VersionInfoProductName=Vidar
-VersionInfoDescription=Vidar Setup
+VersionInfoDescription=Vidar 安装程序
 DefaultDirName={autopf}\Vidar
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
@@ -83,10 +83,10 @@ CloseApplicationsFilter=vidar.exe,vidar-cli.exe
 RestartApplications=no
 
 [Languages]
-Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 
 [Tasks]
-Name: "driver"; Description: "Install the virtual microphone (VB-CABLE by VB-Audio, donationware)"; Check: not CableInstalled
+Name: "driver"; Description: "安装虚拟麦克风（VB-Audio 提供的 VB-CABLE 捐赠软件）"; Check: not CableInstalled
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
@@ -97,7 +97,7 @@ Name: "{autoprograms}\Vidar"; Filename: "{app}\vidar.exe"
 Name: "{autodesktop}\Vidar"; Filename: "{app}\vidar.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\vidar-cli.exe"; Parameters: "endpoints install-driver --icon ""{app}\vidar.exe,0"""; WorkingDir: "{app}"; StatusMsg: "Installing the virtual microphone..."; Tasks: driver; Flags: runhidden waituntilterminated
+Filename: "{app}\vidar-cli.exe"; Parameters: "endpoints install-driver --icon ""{app}\vidar.exe,0"""; WorkingDir: "{app}"; StatusMsg: "正在安装虚拟麦克风…"; Tasks: driver; Flags: runhidden waituntilterminated
 Filename: "{app}\vidar.exe"; Description: "{cm:LaunchProgram,Vidar}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; An update started from the app: start it again once the files are in place.
 Filename: "{app}\vidar.exe"; Check: Relaunch; Flags: nowait runasoriginaluser
@@ -162,6 +162,7 @@ function SignedByMicrosoft(FileName: String): Boolean;
 var
   Code: Integer;
 begin
+  StringChangeEx(FileName, #39, #39#39, True);
   Result := Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
     '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$s = Get-AuthenticodeSignature -LiteralPath ''' +
     FileName + '''; if ($s.Status -eq ''Valid'' -and $s.SignerCertificate.Subject -match ''O=Microsoft Corporation'') { exit 0 } else { exit 1 }"',
@@ -180,19 +181,19 @@ begin
   try
     DownloadTemporaryFile(Url, 'vc_redist.{#Arch}.exe', '', nil);
   except
-    Result := 'it could not be downloaded (' + GetExceptionMessage + ')';
+    Result := '下载失败（' + GetExceptionMessage + '）';
     Exit;
   end;
   Exe := ExpandConstant('{tmp}\vc_redist.{#Arch}.exe');
   if not SignedByMicrosoft(Exe) then
   begin
-    Result := 'the download is not signed by Microsoft';
+    Result := '无法验证下载文件的 Microsoft 签名';
     Exit;
   end;
   if not Exec(Exe, '/install /quiet /norestart', '', SW_HIDE, ewWaitUntilTerminated, Code) then
-    Result := 'it could not be started'
+    Result := '无法启动安装程序'
   else if (Code <> 0) and (Code <> 3010) and (Code <> 1638) then
-    Result := 'its setup ended with code ' + IntToStr(Code);
+    Result := '安装程序退出，代码 ' + IntToStr(Code);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -205,15 +206,15 @@ begin
 
   if not VCRedistInstalled then
   begin
-    WizardForm.PreparingLabel.Caption := 'Installing the Microsoft Visual C++ Runtime...';
+    WizardForm.PreparingLabel.Caption := '正在安装 Microsoft Visual C++ 运行库…';
     Problem := InstallVCRedist;
     { Not fatal: Vidar runs without it, only Voice HD needs it. }
     if Problem <> '' then
     begin
       Log('Visual C++ Redistributable not installed: ' + Problem);
-      SuppressibleMsgBox('The Microsoft Visual C++ Runtime could not be installed: ' + Problem +
-        '.' + #13#10#13#10 + 'Vidar works without it, but Voice HD needs it. You can install ' +
-        'it later from https://aka.ms/vs/17/release/vc_redist.{#Arch}.exe', mbInformation,
+      SuppressibleMsgBox('无法安装 Microsoft Visual C++ 运行库：' + Problem +
+        '.' + #13#10#13#10 + 'Vidar 仍可运行，但 Voice HD 模式需要此运行库。稍后可通过以下链接安装：' +
+        'https://aka.ms/vs/17/release/vc_redist.{#Arch}.exe', mbInformation,
         MB_OK, IDOK);
     end;
   end;
@@ -240,9 +241,9 @@ begin
       and Exec(Cli, 'endpoints check-cable', '', SW_HIDE, ewWaitUntilTerminated, Code)
       and (Code = 0) then
     begin
-      if MsgBox('Also remove the virtual microphone (VB-CABLE)?' + #13#10#13#10 +
-          'Vidar AI Microphone and Vidar Internal disappear from Windows. Keep it if another ' +
-          'program uses VB-CABLE.', mbConfirmation, MB_YESNO or MB_DEFBUTTON1) = IDYES then
+      if MsgBox('同时移除虚拟麦克风（VB-CABLE）吗？' + #13#10#13#10 +
+          'Windows 将移除 Vidar AI Microphone 和 Vidar Internal。' +
+          '如果其他应用也在使用 VB-CABLE，请保留。', mbConfirmation, MB_YESNO or MB_DEFBUTTON1) = IDYES then
       begin
         Exec(Cli, 'endpoints uninstall-driver', ExpandConstant('{app}'), SW_HIDE,
           ewWaitUntilTerminated, Code);
@@ -255,7 +256,7 @@ begin
 
   if CurUninstallStep = usPostUninstall then
   begin
-    if (not UninstallSilent) and (MsgBox('Delete your Vidar settings too?', mbConfirmation,
+    if (not UninstallSilent) and (MsgBox('同时删除 Vidar 设置吗？', mbConfirmation,
         MB_YESNO or MB_DEFBUTTON2) = IDYES) then
       DelTree(ExpandConstant('{userappdata}\Vidar'), True, True, True);
     { The backup of the cable's original names is only needed while the cable exists. }

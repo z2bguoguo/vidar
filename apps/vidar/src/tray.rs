@@ -98,12 +98,12 @@ struct Shown {
 pub fn run(handle: Handle, ui: Sender<UiCmd>) {
     create_session_window();
 
-    let header = IconMenuItem::new("Vidar: off", false, menu_icon(false), None);
-    let toggle = MenuItem::new("Turn noise cancellation on", true, None);
-    let mute = CheckMenuItem::new("Mute microphone", true, false, None);
+    let header = IconMenuItem::new("Vidar：已关闭", false, menu_icon(false), None);
+    let toggle = MenuItem::new("开启降噪", true, None);
+    let mute = CheckMenuItem::new("麦克风静音", true, false, None);
 
-    let open = MenuItem::new("Open Vidar", true, None);
-    let exit = MenuItem::new("Exit", true, None);
+    let open = MenuItem::new("打开 Vidar", true, None);
+    let exit = MenuItem::new("退出", true, None);
 
     let menu = Menu::new();
     for item in [
@@ -120,7 +120,7 @@ pub fn run(handle: Handle, ui: Sender<UiCmd>) {
 
     let mut builder = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
-        .with_tooltip("Vidar: off");
+        .with_tooltip("Vidar：已关闭");
     if let Some(i) = icon(false) {
         builder = builder.with_icon(i);
     }
@@ -187,21 +187,21 @@ pub fn run(handle: Handle, ui: Sender<UiCmd>) {
         let active = now.state == RunState::Running;
         let (head, tip) = match (now.state, now.muted) {
             (RunState::Running, true) => {
-                ("Vidar: on, microphone muted", "Vidar: on, microphone muted")
+                ("Vidar：已开启，麦克风已静音", "Vidar：已开启，麦克风已静音")
             }
-            (RunState::Running, false) => ("Vidar: on", "Vidar: on"),
-            (RunState::Starting, _) => ("Vidar: starting...", "Vidar: starting..."),
-            (RunState::Stopping, _) => ("Vidar: stopping...", "Vidar: stopping..."),
-            (RunState::Stopped, _) => ("Vidar: off", "Vidar: off"),
+            (RunState::Running, false) => ("Vidar：已开启", "Vidar：已开启"),
+            (RunState::Starting, _) => ("Vidar：正在开启…", "Vidar：正在开启…"),
+            (RunState::Stopping, _) => ("Vidar：正在关闭…", "Vidar：正在关闭…"),
+            (RunState::Stopped, _) => ("Vidar：已关闭", "Vidar：已关闭"),
         };
         let _ = tray.set_icon(icon(active));
         let _ = tray.set_tooltip(Some(tip));
         header.set_text(head);
         header.set_icon(menu_icon(active));
         toggle.set_text(if now.state == RunState::Stopped {
-            "Turn noise cancellation on"
+            "开启降噪"
         } else {
-            "Turn noise cancellation off"
+            "关闭降噪"
         });
         toggle.set_enabled(!matches!(
             now.state,

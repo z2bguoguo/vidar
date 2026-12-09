@@ -311,6 +311,10 @@ fn dist() -> Result<()> {
             root.join("assets").join("fonts").join("OFL.txt"),
             "licenses/inter-OFL.txt".into(),
         ),
+        (
+            root.join("assets").join("fonts").join("NotoSansSC-OFL.txt"),
+            "licenses/noto-sans-sc-OFL.txt".into(),
+        ),
     ];
     for name in [
         "egui-fonts-OFL.txt",

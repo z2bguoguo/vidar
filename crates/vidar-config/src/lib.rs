@@ -141,7 +141,7 @@ impl Default for Config {
             raw_capture: false,
             start_with_windows: false,
             ui_theme: "auto".into(),
-            check_updates: true,
+            check_updates: false,
             last_update_check: 0,
             mic_profiles: std::collections::BTreeMap::new(),
             pause_when_unused: true,

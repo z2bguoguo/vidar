@@ -1,0 +1,100 @@
+name: Build Simplified Chinese edition
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RUST_BACKTRACE: 1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: build (windows ${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: windows-latest
+          # Native ARM64: the tests run on the hardware the build is for.
+          - arch: arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Read workspace version
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version *= *"\(.*\)"/\1/p}' Cargo.toml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # The ARM64 image may not ship rustup.
+      - name: Install rustup if missing
+        run: |
+          if ! command -v rustup >/dev/null; then
+            host=$([ "${{ matrix.arch }}" = arm64 ] && echo aarch64 || echo x86_64)-pc-windows-msvc
+            curl -sSfL -o rustup-init.exe "https://static.rust-lang.org/rustup/dist/${host}/rustup-init.exe"
+            ./rustup-init.exe -y --profile minimal --default-toolchain none
+            rm rustup-init.exe
+            echo "$USERPROFILE/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+      - run: rustup toolchain install # version + components from rust-toolchain.toml
+      - name: Verify bundled VB-CABLE setup signature
+        shell: pwsh
+        run: |
+          $signature = Get-AuthenticodeSignature -FilePath drivers/vbcable/VBCABLE_Setup_x64.exe
+          if ($signature.Status -ne 'Valid' -or
+              $signature.SignerCertificate.Subject -notmatch 'CN=BUREL VINCENT Entrepreneur individuel(?:,|$)') {
+            throw "VB-CABLE setup signature validation failed: $($signature.Status)"
+          }
+      - run: cargo xtask fetch
+      - run: cargo test --workspace --locked
+
+      # `cargo xtask dist` generates licenses\THIRD_PARTY_LICENSES.html with cargo-about.
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        with:
+          tool: cargo-about
+
+      # Inno Setup 6 builds the installer; the runner image may or may not have it.
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --version=6.5.4 -y --no-progress --allow-downgrade
+
+      - name: Build package and installer
+        run: cargo xtask installer
+
+      - name: Zip and checksums
+        shell: pwsh
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          function Write-Sum($file) {
+            $hash = (Get-FileHash "out/$file" -Algorithm SHA256).Hash.ToLower()
+            "$hash  $file" | Out-File -Encoding ascii "out/$file.sha256"
+          }
+          $zip = "vidar-$env:VERSION-$env:ARCH-portable.zip"
+          $setup = "vidar-$env:VERSION-$env:ARCH-setup.exe"
+          New-Item -ItemType Directory -Force out | Out-Null
+          Compress-Archive -Path dist/vidar -DestinationPath "out/$zip" -CompressionLevel Optimal
+          Write-Sum $zip
+          Copy-Item "dist/$setup", "dist/$setup.sha256" out/
+          Get-ChildItem out
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: vidar-zh-cn-${{ matrix.arch }}
+          path: out/*
+          if-no-files-found: error
